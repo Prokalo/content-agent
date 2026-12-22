@@ -1,0 +1,62 @@
+"""Background jobs: morning drafts, publishing approved posts, token refresh."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
+
+from .config import Settings
+from .db import Store
+from .pipeline import run_daily
+from .publishers import publish_post
+
+log = logging.getLogger(__name__)
+
+
+def publish_due(settings: Settings, store: Store) -> int:
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    count = 0
+    for post in store.due_posts(now):
+        publish_post(settings, store, post["id"])
+        count += 1
+    return count
+
+
+def _safe_daily(settings: Settings, store: Store) -> None:
+    try:
+        batch = run_daily(settings, store)
+        log.info("morning drafts ready: batch %s", batch)
+    except Exception:
+        log.exception("morning draft run failed")
+
+
+def _safe_refresh(settings: Settings, store: Store) -> None:
+    if not (settings.instagram_access_token or store.get_kv("instagram_access_token")):
+        return
+    from .publishers.instagram import refresh_token
+    try:
+        log.info("instagram token refreshed; expires in %s s", refresh_token(settings, store))
+    except Exception:
+        log.exception("instagram token refresh failed")
+
+
+def build_scheduler(settings: Settings, store: Store) -> BackgroundScheduler:
+    hh, mm = (int(x) for x in settings.draft_time.split(":"))
+    sched = BackgroundScheduler(timezone=settings.timezone, job_defaults={"coalesce": True, "max_instances": 1})
+    sched.add_job(_safe_daily, CronTrigger(day_of_week=settings.draft_days, hour=hh, minute=mm,
+                                           timezone=settings.timezone),
+                  args=[settings, store], id="morning_drafts", misfire_grace_time=3600)
+    sched.add_job(publish_due, "interval", minutes=1, args=[settings, store], id="publish_due")
+    sched.add_job(_safe_refresh, CronTrigger(day_of_week="sun", hour=3, timezone=settings.timezone),
+                  args=[settings, store], id="instagram_token_refresh")
+    return sched
+
+
+def publish_soon(sched: BackgroundScheduler, settings: Settings, store: Store, post_id: int) -> None:
+    """Run publishing for an approved post now, off the web request thread."""
+    if settings.publish_mode == "immediate":
+        sched.add_job(publish_post, args=[settings, store, post_id], id=f"publish_{post_id}",
+                      replace_existing=True)
