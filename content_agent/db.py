@@ -36,6 +36,11 @@ CREATE TABLE IF NOT EXISTS posts (
     error TEXT,
     UNIQUE(batch_id, platform)
 );
+CREATE TABLE IF NOT EXISTS kv (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS seen_stories (
     url TEXT PRIMARY KEY,
     first_seen TEXT NOT NULL
@@ -77,6 +82,17 @@ class Store:
     def mark_seen(self, url: str) -> None:
         with self.tx() as c:
             c.execute("INSERT OR IGNORE INTO seen_stories(url, first_seen) VALUES (?, ?)", (url, utcnow()))
+
+    # --- key/value (refreshed tokens) --------------------------------------
+    def get_kv(self, key: str) -> str | None:
+        row = self._conn.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def set_kv(self, key: str, value: str) -> None:
+        with self.tx() as c:
+            c.execute("INSERT INTO kv(key, value, updated_at) VALUES (?, ?, ?) "
+                      "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                      (key, value, utcnow()))
 
     # --- batches -----------------------------------------------------------
     def create_batch(self, story_title: str, story_url: str, story_source: str, angle: str = "") -> int:

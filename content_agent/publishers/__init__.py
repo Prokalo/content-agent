@@ -66,4 +66,4 @@ def publish_post(settings: Settings, store: Store, post_id: int) -> str:
 
 def load_all() -> None:
     """Import publisher modules so they register themselves."""
-    from . import linkedin, x  # noqa: F401
+    from . import instagram, linkedin, x  # noqa: F401
