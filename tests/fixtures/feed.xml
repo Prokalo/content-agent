@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Lab</title>
+<item><title>New agent harness released</title><link>https://lab.example/agent-harness</link>
+<description>&lt;p&gt;A harness for &lt;b&gt;long-running&lt;/b&gt; agents.&lt;/p&gt;</description>
+<pubDate>Mon, 21 Dec 2026 15:00:00 GMT</pubDate></item>
+<item><title>Old post</title><link>https://lab.example/old</link><description>old</description>
+<pubDate>Mon, 01 Dec 2026 15:00:00 GMT</pubDate></item>
+</channel></rss>
