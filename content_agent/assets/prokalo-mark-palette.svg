@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 738 598">
+  <defs>
+    <linearGradient id="prokaloMarkGradient" x1="120" y1="540" x2="650" y2="60" gradientUnits="userSpaceOnUse">
+      	<stop offset="0%" stop-color="#00BFA5"/>       
+	<stop offset="52%" stop-color="#36F5A2"/>       
+	<stop offset="100%" stop-color="#C4FF70"/>
+    </linearGradient>
+  </defs>
+
+  <path
+    fill="url(#prokaloMarkGradient)"
+    d="
+      M291 84
+      H578
+      C640 84 682 127 682 189
+      C682 253 637 301 576 301
+      H445
+      L571 188
+      H339
+      L278 301
+      H415
+      L161 552
+      L246 370
+      H125
+      L291 84
+      Z
+    "
+  />
+</svg>

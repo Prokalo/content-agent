@@ -87,7 +87,7 @@
     }
 
     .brand-mark img {
-      height: {{ tokens.watermark.logo_height_px }}px;
+      height: {{ layout.logo_height_px | default(tokens.watermark.logo_height_px) }}px;
       width: auto;
       display: block;
     }
@@ -103,9 +103,9 @@
       font-family: var(--font-mono);
       font-size: {{ tokens.typography.sizes.badge_px }}px;
       font-weight: 500;
-      color: var(--accent-light);
-      background: rgba(83, 100, 255, 0.1);
-      border: 1px solid rgba(83, 100, 255, 0.35);
+      color: var(--accent);
+      background: {{ tokens.colors.accent.tint }};
+      border: 1px solid {{ tokens.colors.accent.tint_border }};
       padding: 6px 14px;
       border-radius: 999px;
       letter-spacing: 0.08em;
@@ -205,7 +205,7 @@
       right: 0;
       bottom: 0;
       height: var(--rule-h);
-      background: linear-gradient(90deg, var(--accent) 0%, var(--accent-light) 100%);
+      background: {{ tokens.colors.accent.gradient }};
       z-index: 25;
     }
   </style>

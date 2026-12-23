@@ -39,7 +39,7 @@ That's 5 X, 3 LinkedIn and 2 Instagram posts a week; weekends are off. Change it
 | LinkedIn | Code-drawn diagram (4 to 7 nodes) in the frame | thesis, how it works, 3 or 4 parts, one takeaway, source link |
 | Instagram | Generated focal picture, headline set by code | headline, what it is, 3 or 4 steps to try, source named in words |
 
-Every picture uses the same frame: the Prokalo mark top left, a topic badge top right (`AGENTS // 01`), `PROKALO` and `prokalo.ai` in the footer, and an indigo rule along the bottom. The fonts ship in `content_agent/fonts/` under the SIL Open Font License (license files alongside): Syne for headlines, IBM Plex Mono for labels and diagrams. The Ethnocentric wordmark font isn't bundled because its license isn't confirmed; the frame shows the mark instead.
+Every picture uses the same frame: the Prokalo mark top left, a topic badge top right (`AGENTS // 01`), `PROKALO` and `prokalo.ai` in the footer, and a teal to emerald to lime rule along the bottom, all in the Prokalo palette (obsidian `#080C0B`, teal `#00BFA5`, emerald `#36F5A2`, lime `#C4FF70`, ivory `#F3F5F2`). The fonts ship in `content_agent/fonts/` under the SIL Open Font License (license files alongside): Syne for headlines, IBM Plex Mono for labels and diagrams. The Ethnocentric wordmark font isn't bundled because its license isn't confirmed; the frame shows the mark instead.
 
 The Instagram picture needs `OPENAI_API_KEY` (OpenAI Images API, billed by OpenAI). Without it, a stand-in picture is used and the approval page says so.
 
