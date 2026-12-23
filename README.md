@@ -13,8 +13,8 @@ sources ──> pick story ──> write drafts ───> image ──> approva
 | --- | --- | --- |
 | Sources | `content_agent/sources.py` | Anthropic, OpenAI, Google DeepMind, Hugging Face, Simon Willison, Latent Space, Import AI, Interconnects, MarkTechPost. Last 72 hours, duplicates removed, stories already used are skipped. |
 | Drafting | `content_agent/writer.py`, `content_agent/voice.md` | Claude picks the story, reads the full article and writes the three posts as validated JSON. Edit `voice.md` to change tone and rules. |
-| Image | `content_agent/images.py` | 1080x1350 JPEG card (Instagram's API only accepts JPEG). |
-| Approval page | `content_agent/web.py` | Password-protected page: edit, Approve, Skip. Shows a 280-character counter for X. |
+| Image | `content_agent/images.py` | 1080x1350 JPEG card (Instagram's API only accepts JPEG), used on Instagram, LinkedIn by default, and X when you tick it. |
+| Approval page | `content_agent/web.py` | Password-protected page: edit, include or leave out the picture, Approve, Skip. Shows a 280-character counter for X. |
 | Publishers | `content_agent/publishers/` | LinkedIn Posts API, X API v2, Instagram API with Instagram Login. |
 | Scheduler | `content_agent/scheduler.py` | Morning drafts, publishing approved posts, weekly Instagram token refresh. |
 
@@ -30,6 +30,16 @@ sources ──> pick story ──> write drafts ───> image ──> approva
 
 That's 5 X, 3 LinkedIn and 2 Instagram posts a week; weekends are off. Change it with `SCHEDULE_X`, `SCHEDULE_LINKEDIN` and `SCHEDULE_INSTAGRAM` (for example `tue@19:00,thu@09:00`; leave one empty to turn that platform off).
 
+**Pictures.** Each run renders one picture card (a 1080x1350 JPEG with the headline and the key fact), and no video is made anywhere.
+
+| Platform | Picture | Why |
+| --- | --- | --- |
+| Instagram | Always | Instagram posts need an image. |
+| LinkedIn | On by default, untick on the approval page | Posts with an image take more room in the feed; the text still carries the post. |
+| X | Off by default, tick on the approval page | Short text posts are the norm on X; a picture helps when the post leads with one striking number. |
+
+On X a picture goes on the first post of a thread only. LinkedIn uploads it through the [Images API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/images-api) and X through [media upload](https://docs.x.com/x-api/media/upload-media).
+
 **Safety switches.** `DRY_RUN=true` (the default) logs what would be posted and calls no social API. `PUBLISH_MODE=slots` (the default) holds each approved post until its time that day; if you approve after the time has passed, it goes out right away. `PUBLISH_MODE=immediate` publishes the moment you approve.
 
 ## Monthly cost (estimates, Dec 2026 prices)
@@ -38,7 +48,7 @@ That's 5 X, 3 LinkedIn and 2 Instagram posts a week; weekends are off. Change it
 | --- | --- | --- |
 | Hosting on Railway (Hobby) | $5 a month, includes $5 of usage; a 1 GB volume adds about $0.15 | [Railway pricing](https://docs.railway.com/pricing/plans) |
 | Claude API (Claude Opus 5.6, 2 calls per weekday) | About $5 a month (roughly 25K input and 5K output tokens a day at $4 / $20 per million) | Claude API pricing |
-| X API (pay per use) | Under $1 a month for 5 posts a week: $0.015 per post (about $0.05 a week for 2-part threads), $0.20 if a post contains a link, so drafts keep links off X | [X API pricing](https://docs.x.com/x-api/getting-started/pricing) |
+| X API (pay per use) | Under $1 a month for 5 posts a week: $0.015 per post (about $0.05 a week for 2-part threads), $0.20 if a post contains a link, so drafts keep links off X. As of Dec 23, 2026 the pricing page lists no separate charge for uploading an image; check the Developer Console before turning pictures on for every X post | [X API pricing](https://docs.x.com/x-api/getting-started/pricing) |
 | LinkedIn, Instagram, Telegram | Free | |
 | **Total** | **About $10 to $11 a month** | |
 

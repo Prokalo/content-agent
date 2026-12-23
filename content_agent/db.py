@@ -128,6 +128,15 @@ class Store:
     def get_post(self, post_id: int) -> sqlite3.Row | None:
         return self._conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
 
+    def update_extra(self, post_id: int, **values) -> None:
+        post = self.get_post(post_id)
+        if post is None:
+            return
+        extra = json.loads(post["extra"] or "{}")
+        extra.update(values)
+        with self.tx() as c:
+            c.execute("UPDATE posts SET extra = ? WHERE id = ? AND status = 'draft'", (json.dumps(extra), post_id))
+
     def update_body(self, post_id: int, body: str) -> None:
         with self.tx() as c:
             c.execute("UPDATE posts SET body = ? WHERE id = ? AND status = 'draft'", (body, post_id))

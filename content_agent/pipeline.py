@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 
 from .config import PLATFORMS, Settings
@@ -14,6 +15,11 @@ from .writer import Writer, fetch_article_text
 log = logging.getLogger(__name__)
 
 HANDLE = "Elias Arellano  |  AI engineering"
+
+# Whether the picture card is attached by default. Instagram always needs it;
+# LinkedIn posts with an image tend to stand out in the feed; X stays text-first,
+# and you can tick the picture on for any X post on the approval page.
+IMAGE_DEFAULTS = {"linkedin": True, "x": False, "instagram": True}
 
 
 def run_daily(settings: Settings, store: Store, writer: Writer | None = None,
@@ -35,18 +41,34 @@ def run_daily(settings: Settings, store: Store, writer: Writer | None = None,
     image = render_card(draft.image_headline, draft.image_subline, story.source, HANDLE, settings.media_dir)
 
     batch_id = store.create_batch(story.title, story.url, story.source, draft.angle)
+    picture = {"headline": draft.image_headline, "subline": draft.image_subline}
     if "linkedin" in platforms:
-        store.add_post(batch_id, "linkedin", draft.linkedin)
+        store.add_post(batch_id, "linkedin", draft.linkedin,
+                       {**picture, "attach_image": IMAGE_DEFAULTS["linkedin"]}, image_path=image.name)
     if "x" in platforms:
-        store.add_post(batch_id, "x", "\n\n---\n\n".join(draft.x_posts), {"thread": draft.x_posts})
+        store.add_post(batch_id, "x", "\n\n---\n\n".join(draft.x_posts),
+                       {**picture, "thread": draft.x_posts, "attach_image": IMAGE_DEFAULTS["x"]}, image_path=image.name)
     if "instagram" in platforms:
         store.add_post(batch_id, "instagram", draft.instagram_caption,
-                       {"headline": draft.image_headline, "subline": draft.image_subline}, image_path=image.name)
+                       {**picture, "attach_image": True}, image_path=image.name)
     store.mark_seen(story.url)
 
     names = ", ".join({"linkedin": "LinkedIn", "x": "X", "instagram": "Instagram"}[p] for p in platforms)
     send_morning_ping(settings, f"Today's drafts ({names}) are ready: {story.title}\n{settings.public_base_url}/")
     return batch_id
+
+
+def wants_image(post_row) -> bool:
+    if not post_row["image_path"]:
+        return False
+    if post_row["platform"] == "instagram":
+        return True
+    return bool(json.loads(post_row["extra"] or "{}").get("attach_image"))
+
+
+def alt_text(post_row) -> str:
+    extra = json.loads(post_row["extra"] or "{}")
+    return " ".join(x for x in (extra.get("headline", ""), extra.get("subline", "")) if x)[:300]
 
 
 def x_thread(post_row) -> list[str]:

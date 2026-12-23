@@ -68,3 +68,22 @@ def test_refuses_without_password(tmp_path):
     from content_agent.web import create_app
     with pytest.raises(RuntimeError):
         create_app(Settings(data_dir=tmp_path), Store(tmp_path / "db.sqlite3"))
+
+
+def test_picture_checkbox_saved(tmp_path):
+    import json
+    from content_agent.web import create_app
+    settings = Settings(data_dir=tmp_path, review_username="elias", review_password="pw")
+    store = Store(settings.db_path)
+    b = store.create_batch("Story", "https://example.com/a", "Lab")
+    xid = store.add_post(b, "x", "x body", {"attach_image": False}, image_path="e" * 32 + ".jpg")
+    lid = store.add_post(b, "linkedin", "li body", {"attach_image": True}, image_path="e" * 32 + ".jpg")
+    client = create_app(settings, store).test_client()
+    page = client.get("/", headers=AUTH).get_data(as_text=True)
+    assert page.count("Include the picture") == 2
+    client.post(f"/posts/{xid}", headers=AUTH, data={"action": "approve", "body": "x body",
+                                                     "attach_image": "1", "token": token_for(None, xid)})
+    client.post(f"/posts/{lid}", headers=AUTH, data={"action": "approve", "body": "li body",
+                                                     "token": token_for(None, lid)})
+    assert json.loads(store.get_post(xid)["extra"])["attach_image"] is True
+    assert json.loads(store.get_post(lid)["extra"])["attach_image"] is False

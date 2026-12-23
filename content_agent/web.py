@@ -20,6 +20,7 @@ from flask import Flask, Response, abort, redirect, render_template_string, requ
 
 from .config import PLATFORMS, Settings
 from .db import Store, utcnow
+from .pipeline import wants_image
 from .timing import publish_time
 
 log = logging.getLogger(__name__)
@@ -56,10 +57,14 @@ PAGE = """<!doctype html>
 {% for p in posts %}
 <div class="card">
  <h2>{{ labels[p['platform']] }} <span class="badge {{ p['status'] }}">{{ p['status'] }}</span></h2>
- {% if p['image_path'] %}<img src="{{ url_for('media', name=p['image_path']) }}" alt="Instagram image">{% endif %}
+ {% if p['image_path'] and (p['status'] == 'draft' or wants_image(p)) %}<img src="{{ url_for('media', name=p['image_path']) }}" alt="Picture card">{% endif %}
  {% if p['status'] == 'draft' %}
  <form method="post" action="{{ url_for('decide', post_id=p['id']) }}">
   <input type="hidden" name="token" value="{{ token(p['id']) }}">
+  {% if p['image_path'] and p['platform'] != 'instagram' %}
+  <label class="muted" style="display:block;margin:0 0 8px"><input type="checkbox" name="attach_image" value="1"
+   {% if wants_image(p) %}checked{% endif %}> Include the picture</label>
+  {% endif %}
   <textarea name="body" data-platform="{{ p['platform'] }}">{{ p['body'] }}</textarea>
   {% if p['platform'] == 'x' %}<div class="muted counter">Separate thread posts with a line containing only ---. Each part: 280 characters max.</div>{% endif %}
   <div class="row">
@@ -138,7 +143,7 @@ def create_app(settings: Settings, store: Store,
         posts = store.posts_for_batch(batch["id"]) if batch else []
         posts = sorted(posts, key=lambda p: PLATFORMS.index(p["platform"]))
         return render_template_string(PAGE, batch=batch, posts=posts, labels=LABELS, token=token,
-                                      dry_run=settings.dry_run, local=local_time)
+                                      dry_run=settings.dry_run, local=local_time, wants_image=wants_image)
 
     @app.post("/posts/<int:post_id>")
     def decide(post_id: int):
@@ -157,6 +162,8 @@ def create_app(settings: Settings, store: Store,
             if not body:
                 abort(400, "Post text is empty")
             store.update_body(post_id, body)
+            if post["platform"] != "instagram":
+                store.update_extra(post_id, attach_image=request.form.get("attach_image") == "1")
             when = publish_time(settings, post["platform"]).astimezone(timezone.utc).isoformat(timespec="seconds")
             store.set_status(post_id, "approved", publish_at=when)
             log.info("post %s approved for %s", post_id, when)
