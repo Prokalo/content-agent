@@ -46,6 +46,8 @@ def refresh_token(settings: Settings, store) -> int:
 def publish(settings: Settings, store, post, sleep=time.sleep, poll_seconds: int = 300) -> PublishResult:
     if not post["image_path"]:
         raise PublishError("Instagram posts need an image")
+    if not post["image_path"].endswith(".jpg"):
+        raise PublishError("Instagram publishing takes JPEG images only")
     base = f"{GRAPH}/{settings.instagram_api_version}"
     headers = {"Authorization": f"Bearer {current_token(settings, store)}"}
     image_url = f"{settings.public_base_url}/media/{post['image_path']}"

@@ -62,6 +62,10 @@ def test_media_is_public_but_strict(env, tmp_path):
     assert client.get(f"/media/{name}").status_code == 200
     assert client.get("/media/..%2Fcontent_agent.sqlite3").status_code in (401, 404)
     assert client.get("/media/notes.txt").status_code == 404
+    gif = "c" * 32 + ".gif"
+    (tmp_path / "media" / gif).write_bytes(b"GIF89a")
+    r = client.get(f"/media/{gif}")
+    assert r.status_code == 200 and r.mimetype == "image/gif"
 
 
 def test_refuses_without_password(tmp_path):

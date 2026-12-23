@@ -1,10 +1,11 @@
 """Pick the day's story and draft one post per platform with Claude.
 
-Two calls per day:
+Three calls per day:
 1. pick: choose the best story from today's candidates.
 2. write: draft LinkedIn, X and Instagram versions from the full article text.
+3. diagram: fill one of the fixed diagram templates for the picture, or say none.
 
-Both use structured outputs so the result is validated JSON.
+All use structured outputs so the result is validated JSON.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import requests
 from bs4 import BeautifulSoup
 from pydantic import BaseModel, Field, ValidationError
 
+from .diagrams import Diagram, LayoutError, draw, validate_diagram
 from .sources import Story
 
 log = logging.getLogger(__name__)
@@ -167,3 +169,53 @@ class Writer:
             messages.append({"role": "user", "content": "Fix these problems and return the full draft again:\n- "
                              + "\n- ".join(problems)})
         raise DraftError("draft still had problems after 3 attempts: " + "; ".join(problems))
+
+    def diagram(self, story: Story, article_text: str, draft: DailyDraft) -> Diagram:
+        """Fill a diagram template for today's picture. kind="none" means use the number card."""
+        system = load_voice() + (
+            "\n\n## Task\nPlan the picture for today's posts as a diagram that explains the story at a glance. "
+            "Pick one template: architecture (how a system is built: an input, a core component, and the parts "
+            "around it), workflow (3 to 6 steps in order, with checks that branch off), or comparison (two columns "
+            "side by side). Pick none if the story has no clear system, flow or comparison; a plain number card is "
+            "used then. Every label must come from the story text, in plain words a recruiter could follow. "
+            "Keep each label within its stated length. No em or en dashes. The posts already written are below "
+            "so the picture matches their takeaway."
+        )
+        body = (
+            f"Title: {story.title}\nSource: {story.source}\n\nTakeaway: {draft.angle}\n\n"
+            f"LinkedIn post:\n{draft.linkedin}\n\nArticle text:\n{article_text or story.summary}"
+        )
+        messages: list[dict] = [{"role": "user", "content": body}]
+        problems: list[str] = []
+        for attempt in range(3):
+            resp = self._parse(system, messages, Diagram, effort="medium")
+            d: Diagram = resp.parsed_output
+            problems = validate_diagram(d)
+            if d.kind != "none":
+                dashes = [k for k, v in _strings(d.model_dump()) if "\u2014" in v or "\u2013" in v]
+                if dashes:
+                    problems.append("remove em or en dashes from: " + ", ".join(dashes))
+                if not problems:
+                    try:
+                        draw(d, story.source)
+                    except LayoutError as exc:
+                        problems.append(f"the drawing does not fit ({exc}); shorten labels or use fewer items")
+            if not problems:
+                return d
+            log.info("diagram attempt %d had problems: %s", attempt + 1, problems)
+            messages.append({"role": "assistant", "content": resp.content})
+            messages.append({"role": "user", "content": "Fix these problems and return the full diagram again:\n- "
+                             + "\n- ".join(problems)})
+        raise DraftError("diagram still had problems after 3 attempts: " + "; ".join(problems))
+
+
+def _strings(value, path: str = ""):
+    """Every string in a nested dict or list, with its path."""
+    if isinstance(value, str):
+        yield path, value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield from _strings(v, f"{path}.{k}" if path else k)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            yield from _strings(v, f"{path}[{i}]")

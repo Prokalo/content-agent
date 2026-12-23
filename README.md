@@ -13,7 +13,7 @@ sources ──> pick story ──> write drafts ───> image ──> approva
 | --- | --- | --- |
 | Sources | `content_agent/sources.py` | Anthropic, OpenAI, Google DeepMind, Hugging Face, Simon Willison, Latent Space, Import AI, Interconnects, MarkTechPost. Last 72 hours, duplicates removed, stories already used are skipped. |
 | Drafting | `content_agent/writer.py`, `content_agent/voice.md` | Claude picks the story, reads the full article and writes the three posts as validated JSON. Edit `voice.md` to change tone and rules. |
-| Image | `content_agent/images.py`, `content_agent/fonts/` | The signature picture card in two sizes: 1080x1350 for Instagram and 1200x675 for LinkedIn and X. JPEG, since Instagram's API only accepts JPEG. |
+| Image | `content_agent/diagrams.py`, `content_agent/images.py`, `content_agent/fonts/` | A diagram of the story (architecture, workflow or comparison) when it suits one, otherwise the number card. Instagram always gets a JPEG, since its API only accepts JPEG. |
 | Approval page | `content_agent/web.py` | Password-protected page: edit, include or leave out the picture, Approve, Skip. Shows a 280-character counter for X. |
 | Publishers | `content_agent/publishers/` | LinkedIn Posts API, X API v2, Instagram API with Instagram Login. |
 | Scheduler | `content_agent/scheduler.py` | Morning drafts, publishing approved posts, weekly Instagram token refresh. |
@@ -30,7 +30,17 @@ sources ──> pick story ──> write drafts ───> image ──> approva
 
 That's 5 X, 3 LinkedIn and 2 Instagram posts a week; weekends are off. Change it with `SCHEDULE_X`, `SCHEDULE_LINKEDIN` and `SCHEDULE_INSTAGRAM` (for example `tue@19:00,thu@09:00`; leave one empty to turn that platform off).
 
-**Pictures.** Each run renders one picture card in two sizes, and no video is made anywhere. Every card looks the same so people recognise it before reading: the prokalo.ai colors (near-black green `#080C0B`, ivory `#F3F5F2`, and the teal `#00BFA5` to emerald `#36F5A2` to lime `#C4FF70` gradient), a thin gradient frame with corner ticks, a topic label and issue number (`// AGENT HARNESSES`, `N.014`), one big number, a short headline, one line of proof, and the name and source at the bottom. Claude writes the label, number, headline and proof line with the posts; a story with no clear number gets a larger headline instead.
+**Diagrams.** Most mornings the picture is a diagram that explains the story at a glance, in one of three fixed templates:
+
+| Template | Shows | Example |
+| --- | --- | --- |
+| Architecture | an input, the core component, and the parts around it, with an optional loop back | how a model acts by writing code into a Python kernel |
+| Workflow | 3 to 6 steps, checks that branch off to a stop or a pause, an optional loop | how a computer-use agent reads, checks and acts |
+| Comparison | two columns side by side, plus an optional 2 or 3 step flow | what a model will and won't help with |
+
+Claude picks the template and writes short labels from the article (a third Claude call); the code lays them out, so the result is always tidy. If a label doesn't fit, Claude is asked to shorten it, and after three tries, or if the story doesn't suit a diagram, the run falls back to the number card below. Workflows also get a moving GIF (864x1080) that lights up each step in turn. LinkedIn and X show the GIF; Instagram gets the still JPEG, because its publishing API takes JPEG only. GIFs go to X through the chunked upload with `media_category=tweet_gif` ([limits](https://docs.x.com/x-api/media/quickstart/best-practices): 1280x1080, 350 frames, 15 MB) and to LinkedIn through the Images API (up to 250 frames). Turn diagrams off with `DIAGRAMS=false`, or just the motion with `ANIMATE=false`.
+
+**Number card.** The fallback picture, in two sizes, and no video is made anywhere. Every card looks the same so people recognise it before reading: the prokalo.ai colors (near-black green `#080C0B`, ivory `#F3F5F2`, and the teal `#00BFA5` to emerald `#36F5A2` to lime `#C4FF70` gradient), a thin gradient frame with corner ticks, a topic label and issue number (`// AGENT HARNESSES`, `N.014`), one big number, a short headline, one line of proof, and the name and source at the bottom. Claude writes the label, number, headline and proof line with the posts; a story with no clear number gets a larger headline instead.
 
 The fonts ship in `content_agent/fonts/` under the SIL Open Font License (license files alongside): Inter Display and Inter for the number, headline and text, Liberation Mono for the labels.
 
@@ -49,10 +59,10 @@ On X a picture goes on the first post of a thread only. LinkedIn uploads it thro
 | Item | Cost | Source |
 | --- | --- | --- |
 | Hosting on Railway (Hobby) | $5 a month, includes $5 of usage; a 1 GB volume adds about $0.15 | [Railway pricing](https://docs.railway.com/pricing/plans) |
-| Claude API (Claude Opus 5.6, 2 calls per weekday) | About $5 a month (roughly 25K input and 5K output tokens a day at $4 / $20 per million) | Claude API pricing |
+| Claude API (Claude Opus 5.6, 3 calls per weekday) | About $7 to $8 a month (roughly 35K input and 9K output tokens a day at $4 / $20 per million); the diagram call adds about $2 to $3 | Claude API pricing |
 | X API (pay per use) | Under $1 a month for 5 posts a week: $0.015 per post (about $0.05 a week for 2-part threads), $0.20 if a post contains a link, so drafts keep links off X. As of Dec 23, 2026 the pricing page lists no separate charge for uploading an image; check the Developer Console before turning pictures on for every X post | [X API pricing](https://docs.x.com/x-api/getting-started/pricing) |
 | LinkedIn, Instagram, Telegram | Free | |
-| **Total** | **About $10 to $11 a month** | |
+| **Total** | **About $12 to $14 a month** | |
 
 Claude Opus 5.6 requires 30-day data retention on your Anthropic account. To spend less, set `CLAUDE_MODEL=claude-sonnet-5-6`.
 

@@ -69,3 +69,39 @@ def test_ticked_picture_goes_on_first_post_only(tmp_path, monkeypatch):
     assert calls[0][0].endswith("/2/media/upload") and calls[0][1]["media_category"] == "tweet_image"
     assert calls[1][1]["media"] == {"media_ids": ["M9"]}
     assert "media" not in calls[2][1]
+
+
+def test_gif_uses_chunked_upload(tmp_path, monkeypatch):
+    settings, store, _ = setup(tmp_path, "unused")
+    name = "d" * 32 + ".gif"
+    (tmp_path / "media").mkdir()
+    (tmp_path / "media" / name).write_bytes(b"GIF89a" + b"x" * 100)
+    pid = store.add_post(store.create_batch("T2", "u2", "s"), "x", "one", {"attach_image": True}, image_path=name)
+    store.set_status(pid, "approved", publish_at="2026-01-01T00:00:00+00:00")
+    calls = []
+
+    def fake_post(url, auth=None, timeout=None, json=None, data=None, files=None):
+        calls.append((url, json, data, files))
+        if url.endswith("/initialize"):
+            return SimpleNamespace(status_code=200, json=lambda: {"data": {"id": "m1"}}, text="")
+        if url.endswith("/append"):
+            return SimpleNamespace(status_code=204, json=lambda: {}, text="")
+        if url.endswith("/finalize"):
+            return SimpleNamespace(status_code=200, text="",
+                                   json=lambda: {"data": {"id": "m1", "processing_info": {"state": "pending", "check_after_secs": 1}}})
+        return SimpleNamespace(status_code=201, json=lambda: {"data": {"id": "500"}}, text="")
+
+    def fake_get(url, auth=None, timeout=None, params=None):
+        calls.append((url, params, None, None))
+        return SimpleNamespace(status_code=200, text="", json=lambda: {"data": {"processing_info": {"state": "succeeded"}}})
+
+    monkeypatch.setattr(xpub.requests, "post", fake_post)
+    monkeypatch.setattr(xpub.requests, "get", fake_get)
+    monkeypatch.setattr(xpub.time, "sleep", lambda s: None)
+    assert publish_post(settings, store, pid) == "published"
+    urls = [c[0] for c in calls]
+    assert urls[0].endswith("/2/media/upload/initialize") and calls[0][1]["media_category"] == "tweet_gif"
+    assert calls[0][1]["media_type"] == "image/gif" and calls[0][1]["total_bytes"] == 106
+    assert urls[1].endswith("/m1/append") and calls[1][2] == {"segment_index": "0"}
+    assert urls[2].endswith("/m1/finalize") and calls[3][1] == {"command": "STATUS", "media_id": "m1"}
+    assert calls[-1][1] == {"text": "one", "media": {"media_ids": ["m1"]}}

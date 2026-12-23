@@ -92,3 +92,23 @@ def test_schema_enforcement_failure_is_resent():
     ])
     story, _ = Writer(client=client).pick([STORY])
     assert story is STORY and len(msgs.calls) == 2
+
+
+def test_diagram_retries_on_dashes_and_bad_layout():
+    from content_agent.diagrams import Step, Workflow
+    from diagram_specs import WORKFLOW
+    dashed = WORKFLOW.model_copy(update={"subtitle": "Fast \u2014 and safe"})
+    from content_agent.diagrams import Branch
+    check = Step(title="Check", branch=Branch(answer="no", title="Stop", tone="stop"))
+    crowded = WORKFLOW.model_copy(update={"workflow": Workflow(loop=False, steps=[check] * 6)})
+    client, msgs = fake_client([("end_turn", dashed), ("end_turn", crowded), ("end_turn", WORKFLOW)])
+    d = Writer(client=client).diagram(STORY, "article", good_draft())
+    assert d.kind == "workflow"
+    history = msgs.calls[2]["messages"]  # the same list grows on each retry
+    assert "dashes" in history[2]["content"] and "does not fit" in history[4]["content"]
+
+
+def test_diagram_none_is_accepted():
+    from content_agent.diagrams import Diagram
+    client, _ = fake_client([("end_turn", Diagram(kind="none"))])
+    assert Writer(client=client).diagram(STORY, "article", good_draft()).kind == "none"

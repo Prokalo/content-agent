@@ -7,10 +7,11 @@ import logging
 
 from .config import PLATFORMS, Settings
 from .db import Store
+from .diagrams import LayoutError, render_diagram
 from .images import PLATFORM_SIZE, Card, render_cards
 from .notify import send_morning_ping
 from .sources import collect
-from .writer import Writer, fetch_article_text
+from .writer import DraftError, Writer, fetch_article_text
 
 log = logging.getLogger(__name__)
 
@@ -34,18 +35,30 @@ def run_daily(settings: Settings, store: Store, writer: Writer | None = None,
 
     story, reason = writer.pick(fresh)
     log.info("picked %s (%s): %s", story.title, story.source, reason)
-    draft = writer.write(story, article_fetcher(story.url))
+    article_text = article_fetcher(story.url)
+    draft = writer.write(story, article_text)
+    issue = store.next_issue_number()
 
-    # One card, two sizes: portrait for Instagram, wide for LinkedIn and X.
-    card = Card(headline=draft.image_headline, subline=draft.image_subline, source=story.source,
-                kicker=draft.image_kicker, number=draft.image_number, issue=store.next_issue_number())
-    images = render_cards(card, settings.media_dir)
+    picture = {"headline": draft.image_headline, "subline": draft.image_subline}
+    chosen = make_diagram(settings, writer, story, article_text, draft, issue)
+    if chosen:
+        diagram, images = chosen
+        # Instagram takes JPEG only; LinkedIn and X get the moving version when there is one.
+        files = {"instagram": images["still"], "linkedin": images.get("animated", images["still"]),
+                 "x": images.get("animated", images["still"])}
+        picture = {"headline": " ".join(diagram.title.split()), "subline": diagram.subtitle,
+                   "diagram": diagram.kind}
+    else:
+        # One card, two sizes: portrait for Instagram, wide for LinkedIn and X.
+        card = Card(headline=draft.image_headline, subline=draft.image_subline, source=story.source,
+                    kicker=draft.image_kicker, number=draft.image_number, issue=issue)
+        cards = render_cards(card, settings.media_dir)
+        files = {p: cards[PLATFORM_SIZE[p]] for p in PLATFORMS}
 
     def image_for(platform: str) -> str:
-        return images[PLATFORM_SIZE[platform]].name
+        return files[platform].name
 
     batch_id = store.create_batch(story.title, story.url, story.source, draft.angle)
-    picture = {"headline": draft.image_headline, "subline": draft.image_subline}
     if "linkedin" in platforms:
         store.add_post(batch_id, "linkedin", draft.linkedin,
                        {**picture, "attach_image": IMAGE_DEFAULTS["linkedin"]}, image_path=image_for("linkedin"))
@@ -61,6 +74,22 @@ def run_daily(settings: Settings, store: Store, writer: Writer | None = None,
     names = ", ".join({"linkedin": "LinkedIn", "x": "X", "instagram": "Instagram"}[p] for p in platforms)
     send_morning_ping(settings, f"Today's drafts ({names}) are ready: {story.title}\n{settings.public_base_url}/")
     return batch_id
+
+
+def make_diagram(settings: Settings, writer, story, article_text: str, draft, issue: int):
+    """(diagram, images) when today's story gets a diagram, else None (use the number card).
+    Any failure here falls back to the card, so the morning drafts still arrive."""
+    if not settings.diagrams or not hasattr(writer, "diagram"):
+        return None
+    try:
+        diagram = writer.diagram(story, article_text, draft)
+        if diagram.kind == "none":
+            return None
+        return diagram, render_diagram(diagram, story.source, settings.media_dir, issue=issue,
+                                       animated=settings.animate)
+    except (DraftError, LayoutError) as exc:
+        log.warning("no diagram today, using the number card: %s", exc)
+        return None
 
 
 def wants_image(post_row) -> bool:

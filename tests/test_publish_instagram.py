@@ -59,3 +59,13 @@ def test_refresh_stores_new_token(setup, monkeypatch):
     monkeypatch.setattr(ig.requests, "get", lambda url, params, timeout: resp(access_token="new", expires_in=5183944))
     assert ig.refresh_token(settings, store) == 5183944
     assert ig.current_token(settings, store) == "new"
+
+
+def test_gif_is_rejected(tmp_path):
+    from content_agent.publishers import PublishError
+    settings = Settings(data_dir=tmp_path, dry_run=False, instagram_user_id="1", instagram_access_token="t",
+                        public_base_url="https://agent.example")
+    store = Store(settings.db_path)
+    pid = store.add_post(store.create_batch("T", "u", "s"), "instagram", "c", image_path="b" * 32 + ".gif")
+    with pytest.raises(PublishError):
+        ig.publish(settings, store, store.get_post(pid))

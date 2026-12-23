@@ -16,3 +16,14 @@ def test_bad_publish_mode(monkeypatch):
     monkeypatch.setenv("PUBLISH_MODE", "whenever")
     with pytest.raises(ValueError):
         load_settings()
+
+
+def test_diagram_switches(monkeypatch):
+    for k in ("DIAGRAMS", "ANIMATE"):
+        monkeypatch.delenv(k, raising=False)
+    s = load_settings()
+    assert s.diagrams is True and s.animate is True
+    monkeypatch.setenv("DIAGRAMS", "false")
+    monkeypatch.setenv("ANIMATE", "0")
+    s = load_settings()
+    assert s.diagrams is False and s.animate is False

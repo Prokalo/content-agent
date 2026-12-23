@@ -51,6 +51,8 @@ class Settings:
     timezone: str = "America/Chicago"
     draft_time: str = "06:45"
     publish_mode: str = "slots"
+    diagrams: bool = True       # draw a diagram picture when the story suits one
+    animate: bool = True        # also make a moving GIF of workflow diagrams for LinkedIn and X
     schedule: dict[str, dict[int, str]] = field(
         default_factory=lambda: {p: parse_platform(s) for p, s in DEFAULT_SCHEDULE.items()})
     telegram_bot_token: str = ""
@@ -110,6 +112,8 @@ def load_settings() -> Settings:
         timezone=_str("TIMEZONE", "America/Chicago"),
         draft_time=_str("DRAFT_TIME", "06:45"),
         publish_mode=publish_mode,
+        diagrams=_bool("DIAGRAMS", True),
+        animate=_bool("ANIMATE", True),
         schedule={p: parse_platform(os.environ.get(f"SCHEDULE_{p.upper()}", DEFAULT_SCHEDULE[p]))
                   for p in PLATFORMS},
         telegram_bot_token=_str("TELEGRAM_BOT_TOKEN"),

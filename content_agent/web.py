@@ -25,7 +25,7 @@ from .timing import publish_time
 
 log = logging.getLogger(__name__)
 
-MEDIA_NAME = re.compile(r"^[0-9a-f]{32}\.jpg$")
+MEDIA_NAME = re.compile(r"^[0-9a-f]{32}\.(jpg|gif)$")
 LABELS = {"linkedin": "LinkedIn", "x": "X", "instagram": "Instagram"}
 
 PAGE = """<!doctype html>
@@ -181,7 +181,8 @@ def create_app(settings: Settings, store: Store,
     def media(name: str):
         if not MEDIA_NAME.match(name):
             abort(404)
-        return send_from_directory(settings.media_dir.resolve(), name, mimetype="image/jpeg")
+        mimetype = "image/gif" if name.endswith(".gif") else "image/jpeg"
+        return send_from_directory(settings.media_dir.resolve(), name, mimetype=mimetype)
 
     @app.get("/healthz")
     def healthz():
