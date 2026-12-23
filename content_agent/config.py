@@ -68,6 +68,7 @@ class Settings:
     openai_api_key: str = ""
     openai_image_model: str = "gpt-image-2.6-flare"
     openai_image_quality: str = "medium"
+    image_style: str = "abstract"
     data_dir: Path = Path("./data")
 
     @property
@@ -104,6 +105,9 @@ def load_settings() -> Settings:
     publish_mode = _str("PUBLISH_MODE", "slots").lower()
     if publish_mode not in {"immediate", "slots"}:
         raise ValueError("PUBLISH_MODE must be 'immediate' or 'slots'")
+    image_style = _str("IMAGE_STYLE", "abstract").lower()
+    if image_style not in {"abstract", "object"}:
+        raise ValueError("IMAGE_STYLE must be 'abstract' or 'object'")
     return Settings(
         dry_run=_bool("DRY_RUN", True),
         claude_model=_str("CLAUDE_MODEL", "claude-opus-5-6"),
@@ -130,5 +134,6 @@ def load_settings() -> Settings:
         openai_api_key=_str("OPENAI_API_KEY"),
         openai_image_model=_str("OPENAI_IMAGE_MODEL", "gpt-image-2.6-flare"),
         openai_image_quality=_str("OPENAI_IMAGE_QUALITY", "medium"),
+        image_style=image_style,
         data_dir=Path(_str("DATA_DIR", "./data")),
     )

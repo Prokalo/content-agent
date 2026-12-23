@@ -69,3 +69,24 @@ def test_openai_request_shape_and_errors():
         OpenAIImages("sk-test", session=FakeHTTP(400, {"error": "bad"})).generate("p")
     with pytest.raises(ImageGenError):
         OpenAIImages("")
+
+
+def test_object_style_prompt_and_unknown_style():
+    import pytest
+    prompt = image_prompt(POST, "object")
+    assert prompt.startswith("Premium 3D product shot of one instantly recognizable real-world object")
+    assert "#00BFA5" in prompt and "zero logos" in prompt and "Subject: A single glass hourglass" in prompt
+    assert image_prompt(POST) == image_prompt(POST, "abstract") != prompt
+    with pytest.raises(ValueError):
+        image_prompt(POST, "cartoon")
+
+
+def test_style_test_script_is_capped_at_six_and_all_posts_pass():
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("ist", pathlib.Path(__file__).parents[1] / "scripts" / "image_style_test.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.MAX_IMAGES == 6 and len(mod.STORIES) * 2 == 6
+    for _, _, post, subjects in mod.STORIES:
+        for style in ("abstract", "object"):
+            assert validate(post.model_copy(update={"image_subject": subjects[style]})) == []
