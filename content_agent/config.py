@@ -65,6 +65,9 @@ class Settings:
     instagram_user_id: str = ""
     instagram_access_token: str = ""
     instagram_api_version: str = "v24.0"
+    openai_api_key: str = ""
+    openai_image_model: str = "gpt-image-2.6-flare"
+    openai_image_quality: str = "medium"
     data_dir: Path = Path("./data")
 
     @property
@@ -124,5 +127,8 @@ def load_settings() -> Settings:
         instagram_user_id=_str("INSTAGRAM_USER_ID"),
         instagram_access_token=_str("INSTAGRAM_ACCESS_TOKEN"),
         instagram_api_version=_str("INSTAGRAM_API_VERSION", "v24.0"),
+        openai_api_key=_str("OPENAI_API_KEY"),
+        openai_image_model=_str("OPENAI_IMAGE_MODEL", "gpt-image-2.6-flare"),
+        openai_image_quality=_str("OPENAI_IMAGE_QUALITY", "medium"),
         data_dir=Path(_str("DATA_DIR", "./data")),
     )
