@@ -1,0 +1,5 @@
+The line I'd underline in Anthropic's hardware news.
+
+Every device keeps its own safety limits, and the agent works inside them. That's where limits belong.
+
+Source: Anthropic, Dec 16

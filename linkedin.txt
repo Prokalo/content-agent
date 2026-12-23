@@ -1,0 +1,9 @@
+The most important line in Anthropic's hardware announcement isn't about robots.
+
+It's that each device has its own safety limits, and the agent works inside them. That's where limits belong: not in the prompt, where the right input can talk a model out of them.
+
+I think every agent tool should work this way. A database, a payments API, an inbox: the limit should live with the tool.
+
+It's still a research preview, and I'll be watching for the open source release.
+
+Source: https://www.anthropic.com/news/model-hardware-standard-arm

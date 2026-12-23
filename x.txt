@@ -1,0 +1,5 @@
+I think agent limits belong on the device, not in the prompt.
+
+Anthropic's hardware standard gives every device its own safety limits, and the agent works inside them.
+
+Every agent tool should.
