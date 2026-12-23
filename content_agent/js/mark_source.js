@@ -58,7 +58,8 @@
   if (!q) return { error: 'quote not found on the page' };
   const sx = window.scrollX, sy = window.scrollY;
   const layer = document.createElement('div');
-  layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none';
+  // No z-index on the layer: a stacking context would keep the multiply blend from reaching the text.
+  layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;mix-blend-mode:multiply';
   document.body.appendChild(layer);
 
   // Highlighter: one slightly uneven stroke per line of the quote.
@@ -76,7 +77,7 @@
     const pad = (l.bottom - l.top) * 0.12;
     h.style.cssText = `position:absolute;left:${l.left + sx - 3}px;top:${l.top + sy + pad}px;` +
       `width:${l.right - l.left + 6}px;height:${l.bottom - l.top - pad * 1.4}px;background:${highlight};` +
-      `mix-blend-mode:multiply;border-radius:3px 6px 4px 7px;transform:rotate(${k % 2 ? 0.25 : -0.3}deg)`;
+      `border-radius:3px 6px 4px 7px;transform:rotate(${k % 2 ? 0.25 : -0.3}deg)`;
     layer.appendChild(h);
   });
 
@@ -89,7 +90,7 @@
       if (rs.length) {
         const b = { left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)),
           top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)) };
-        const padX = 14, padY = 9;
+        const padX = 9, padY = 6;
         const w = b.right - b.left + padX * 2, hgt = b.bottom - b.top + padY * 2;
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('width', w + 12); svg.setAttribute('height', hgt + 12);
@@ -104,7 +105,7 @@
         }
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', ink);
-        path.setAttribute('stroke-width', '3.5'); path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-width', '3'); path.setAttribute('stroke-linecap', 'round');
         path.setAttribute('stroke-linejoin', 'round');
         svg.appendChild(path); layer.appendChild(svg);
         circleBox = { left: b.left + sx - padX - 8, top: b.top + sy - padY - 8,
