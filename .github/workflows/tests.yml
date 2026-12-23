@@ -16,9 +16,11 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: pytest -q
   samples:
-    # Renders outputs/sample with the stand-in Instagram picture (no API keys used)
-    # and keeps the files as a downloadable artifact of the run.
+    # Renders outputs/sample (no API keys used), keeps the files as an artifact of the run,
+    # and puts them on the results/samples branch so they can be viewed without downloads.
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,3 +33,17 @@ jobs:
         with:
           name: sample-outputs
           path: outputs/sample/
+      - name: Put the samples on the results/samples branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          cd outputs/sample
+          git init -q -b results/samples
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Samples from PR #${PR}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${REPO}.git" results/samples
