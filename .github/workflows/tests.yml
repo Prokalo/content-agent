@@ -15,3 +15,19 @@ jobs:
       # Chromium for the BaseFrame renderer (Playwright); its PNG tests skip without it.
       - run: python -m playwright install --with-deps chromium
       - run: pytest -q
+  samples:
+    # Renders outputs/sample with the stand-in Instagram picture (no API keys used)
+    # and keeps the files as a downloadable artifact of the run.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/render_samples.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-outputs
+          path: outputs/sample/

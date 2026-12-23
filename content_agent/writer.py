@@ -1,10 +1,7 @@
 """Pick the day's story and draft one post per platform with Claude.
 
-Two calls per day:
-1. pick: choose the best story from today's candidates.
-2. write: draft LinkedIn, X and Instagram versions from the full article text.
-
-Both use structured outputs so the result is validated JSON.
+One call picks the day's story; then one call per platform fills that platform's
+schema (content_agent/platforms), checked and retried by generation.generate_validated.
 """
 
 from __future__ import annotations
@@ -23,24 +20,11 @@ from .sources import Story
 log = logging.getLogger(__name__)
 
 VOICE_PATH = Path(__file__).with_name("voice.md")
-X_LIMIT = 280
 
 
 class Pick(BaseModel):
     story_index: int = Field(description="Index number of the chosen story")
     reason: str = Field(description="One sentence on why this story fits the audience today")
-
-
-class DailyDraft(BaseModel):
-    angle: str = Field(description="The one takeaway all three posts share, in one sentence")
-    linkedin: str = Field(description="LinkedIn post, 120 to 220 words, ending with the source URL on its own line")
-    x_posts: list[str] = Field(description="One X post, or a thread of 2 to 4 posts; each at most 270 characters; no URLs")
-    instagram_caption: str = Field(description="Instagram caption, 60 to 120 words, 3 hashtags at the end, no URLs")
-    image_kicker: str = Field(description="Topic label for the picture card, 1 to 3 words, at most 24 characters, e.g. Agent harnesses")
-    image_number: str = Field(description="The one figure the card is built around, at most 12 characters, e.g. +8.6 pts or 11 → 2 min; "
-                                          "copied from the story; empty string if the story has no clear number")
-    image_headline: str = Field(description="Headline for the picture card: at most 50 characters, one point, plain words")
-    image_subline: str = Field(description="Proof line for the picture card: at most 110 characters, a concrete fact from the story")
 
 
 DraftError = GenerationError  # kept for callers that catch DraftError
@@ -63,36 +47,6 @@ def fetch_article_text(url: str, max_chars: int = 15000) -> str:
         tag.decompose()
     root = soup.find("article") or soup.find("main") or soup.body or soup
     return " ".join(root.get_text(" ").split())[:max_chars]
-
-
-def validate_draft(d: DailyDraft) -> list[str]:
-    problems = []
-    if not 1 <= len(d.x_posts) <= 4:
-        problems.append("x_posts must hold 1 to 4 posts")
-    for i, p in enumerate(d.x_posts, 1):
-        if len(p) > X_LIMIT:
-            problems.append(f"X post {i} is {len(p)} characters; the limit is {X_LIMIT}")
-        if "http://" in p or "https://" in p:
-            problems.append(f"X post {i} contains a URL; remove it (links cost more on the X API)")
-    for name in ("image_headline", "image_subline"):
-        if not getattr(d, name).strip():
-            problems.append(f"{name} is empty")
-    if d.image_number and not d.image_number.strip():
-        problems.append("image_number is only whitespace; use an empty string when there is no number")
-    if len(d.image_kicker) > 24:
-        problems.append("image_kicker is longer than 24 characters")
-    if len(d.image_number) > 12:
-        problems.append("image_number is longer than 12 characters")
-    if len(d.image_headline) > 50:
-        problems.append("image_headline is longer than 50 characters")
-    if len(d.image_subline) > 110:
-        problems.append("image_subline is longer than 110 characters")
-    if "https://" in d.instagram_caption or "http://" in d.instagram_caption:
-        problems.append("instagram_caption contains a URL; Instagram captions cannot link")
-    for name, text in (("linkedin", d.linkedin), ("instagram_caption", d.instagram_caption), *(("x", p) for p in d.x_posts)):
-        if "\u2014" in text or "\u2013" in text:
-            problems.append(f"{name} contains a dash character; rewrite without em or en dashes")
-    return problems
 
 
 class Writer:
@@ -122,27 +76,3 @@ class Writer:
         if not 0 <= pick.story_index < len(stories):
             raise DraftError(f"picked index {pick.story_index} is out of range")
         return stories[pick.story_index], pick.reason
-
-    def write(self, story: Story, article_text: str) -> DailyDraft:
-        system = load_voice() + (
-            "\n\n## Task\nWrite today's three posts about the story below. All facts must come from the "
-            "story text. LinkedIn ends with the source URL on its own line. X and Instagram contain no URLs; "
-            "name the source in words instead."
-        )
-        body = (
-            f"Title: {story.title}\nSource: {story.source}\nURL: {story.url}\n\n"
-            f"Feed summary: {story.summary}\n\nArticle text:\n{article_text or '(article text unavailable; use only the summary)'}"
-        )
-        messages: list[dict] = [{"role": "user", "content": body}]
-        for attempt in range(3):
-            resp = self._parse(system, messages, DailyDraft, effort="medium")
-            draft: DailyDraft = resp.parsed_output
-            problems = validate_draft(draft)
-            if not problems:
-                return draft
-            log.info("draft attempt %d had problems: %s", attempt + 1, problems)
-            # Append-only history: keep the assistant turn as returned, then ask for fixes.
-            messages.append({"role": "assistant", "content": resp.content})
-            messages.append({"role": "user", "content": "Fix these problems and return the full draft again:\n- "
-                             + "\n- ".join(problems)})
-        raise DraftError("draft still had problems after 3 attempts: " + "; ".join(problems))

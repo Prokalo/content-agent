@@ -3,39 +3,8 @@ from types import SimpleNamespace
 import pytest
 
 from content_agent.sources import Story
-from content_agent.writer import DailyDraft, DraftError, Pick, Writer, validate_draft
-
-
-def good_draft(**over):
-    base = dict(
-        angle="The harness matters as much as the model.",
-        linkedin="Same weights, different harness.\n\nhttps://example.com/a",
-        x_posts=["Same model weights scored 63.0% and 71.6% on one benchmark. The difference was the harness."],
-        instagram_caption="The harness matters. #AIAgents #LLM #AIEngineering",
-        image_kicker="Agent harnesses", image_number="+8.6 pts",
-        image_headline="Same model. Better harness.",
-        image_subline="63.0% to 71.6% on Terminal-Bench with identical weights",
-    )
-    base.update(over)
-    return DailyDraft(**base)
-
-
-def test_validate_catches_long_x_and_urls_and_dashes():
-    d = good_draft(x_posts=["x" * 300, "see https://a.b"], instagram_caption="a \u2014 b")
-    problems = validate_draft(d)
-    assert any("300 characters" in p for p in problems)
-    assert any("contains a URL" in p for p in problems)
-    assert any("dash" in p for p in problems)
-    assert validate_draft(good_draft()) == []
-
-
-def test_validate_checks_card_text_lengths():
-    d = good_draft(image_kicker="k" * 30, image_number="1" * 20, image_headline="h" * 60)
-    problems = " ".join(validate_draft(d))
-    assert "image_kicker" in problems and "image_number" in problems and "image_headline" in problems
-    assert validate_draft(good_draft(image_number="")) == []
-    assert any("whitespace" in p for p in validate_draft(good_draft(image_number=" ")))
-    assert any("image_headline is empty" in p for p in validate_draft(good_draft(image_headline="  ")))
+from content_agent.platforms.x import XPost, validate as x_validate
+from content_agent.writer import DraftError, Pick, Writer
 
 
 class FakeMessages:
@@ -57,19 +26,22 @@ def fake_client(outputs):
 STORY = Story("T", "https://example.com/a", "Lab", "summary", None, 1.0)
 
 
-def test_pick_and_retry_on_bad_draft():
+def test_pick_then_generate_retries_with_the_problems():
+    good = XPost(hook="Same model, better harness.", core_point="Identical weights went from 63.0% to 71.6% "
+                 "when only the harness changed.", closer="Tune the loop first.")
+    bad = good.model_copy(update={"hook": "Game-changer: " + good.hook})
     client, msgs = fake_client([
         ("end_turn", Pick(story_index=0, reason="fits")),
-        ("end_turn", good_draft(x_posts=["y" * 400])),
-        ("end_turn", good_draft()),
+        ("end_turn", bad),
+        ("end_turn", good),
     ])
     w = Writer(client=client)
     story, reason = w.pick([STORY])
     assert story is STORY and reason == "fits"
-    draft = w.write(STORY, "article")
-    assert draft.x_posts[0].startswith("Same model")
-    retry_messages = msgs.calls[2]["messages"]
-    assert retry_messages[-1]["role"] == "user" and "Fix these problems" in retry_messages[-1]["content"]
+    assert w.generate(XPost, [x_validate], "story", "Write an X post.") == good
+    retry = msgs.calls[2]["messages"]
+    assert retry[-1]["role"] == "user" and "banned phrase" in retry[-1]["content"]
+    assert "## Task\nWrite an X post." in msgs.calls[1]["system"]
     assert msgs.calls[1]["fallbacks"] == "default"
 
 

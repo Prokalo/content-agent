@@ -39,3 +39,10 @@ def test_renders_png_at_exact_size(tmp_path):
     im = Image.open(png)
     assert im.format == "PNG" and im.size == (1200, 1200)
     assert im.getpixel((600, 1198))[2] > 200  # bottom accent rule is indigo
+
+
+def test_every_bundled_font_has_its_license():
+    fonts = sorted(p.name for p in frame.FONT_DIR.iterdir() if p.suffix in (".ttf", ".otf"))
+    assert fonts == ["IBMPlexMono-Medium.ttf", "IBMPlexMono-Regular.ttf", "Syne-Variable.ttf"]
+    for lic in ("LICENSE-Syne.txt", "LICENSE-IBMPlexMono.txt"):
+        assert "SIL OPEN FONT LICENSE" in (frame.FONT_DIR / lic).read_text()
