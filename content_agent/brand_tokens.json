@@ -60,7 +60,7 @@
       }
     },
     "sizes": {
-      "instagram_headline_px": 56,
+      "instagram_headline_px": 88,
       "linkedin_title_px": 36,
       "diagram_node_px": 30,
       "diagram_edge_px": 22,
@@ -74,7 +74,8 @@
       "height_px": 1350,
       "padding_px": 56,
       "border_radius_px": 16,
-      "scrim_gradient": "linear-gradient(180deg, rgba(8,12,11,0) 45%, rgba(8,12,11,0.92) 88%, #080C0B 100%)"
+      "scrim_gradient": "linear-gradient(180deg, rgba(8,12,11,0) 45%, rgba(8,12,11,0.92) 88%, #080C0B 100%)",
+      "logo_height_px": 44
     },
     "linkedin": {
       "width_px": 1200,

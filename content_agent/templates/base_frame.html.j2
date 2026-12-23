@@ -87,7 +87,7 @@
     }
 
     .brand-mark img {
-      height: {{ tokens.watermark.logo_height_px }}px;
+      height: {{ layout.logo_height_px | default(tokens.watermark.logo_height_px) }}px;
       width: auto;
       display: block;
     }

@@ -61,3 +61,10 @@ def test_logo_is_the_palette_mark():
     svg = base64.b64decode(uri.split(",", 1)[1]).decode()
     assert "#00BFA5" in svg and "#36F5A2" in svg and "#C4FF70" in svg
     assert "#00A7FF" not in svg and "#8B35FF" not in svg
+
+
+def test_instagram_has_bigger_headline_and_logo():
+    ig = frame.build_html("instagram", category="agents", sequence=1, headline="h", image_data_uri="data:image/png;base64,AAAA")
+    li = frame.build_html("linkedin", category="agents", sequence=1, diagram_title="t", diagram_svg="<svg/>")
+    assert "font-size: 88px" in ig and "height: 44px" in ig
+    assert "height: 28px" in li and "height: 44px" not in li
