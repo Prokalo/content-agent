@@ -20,7 +20,7 @@ from flask import Flask, Response, abort, redirect, render_template_string, requ
 
 from .config import PLATFORMS, Settings
 from .db import Store, utcnow
-from .pipeline import is_mock, wants_image
+from .pipeline import typed_fallback, wants_image
 from .timing import publish_time
 
 log = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ PAGE = """<!doctype html>
 <div class="card">
  <h2>{{ labels[p['platform']] }} <span class="badge {{ p['status'] }}">{{ p['status'] }}</span></h2>
  {% if p['image_path'] and (p['status'] == 'draft' or wants_image(p)) %}<img src="{{ url_for('media', name=p['image_path']) }}" alt="Picture card">{% endif %}
- {% if is_mock(p) %}<div class="err">Stand-in picture: add OPENAI_API_KEY to get the generated one.</div>{% endif %}
+ {% if typed_fallback(p) %}<div class="muted">The source page couldn't be captured, so the picture shows the quote typed out.</div>{% endif %}
  {% if p['status'] == 'draft' %}
  <form method="post" action="{{ url_for('decide', post_id=p['id']) }}">
   <input type="hidden" name="token" value="{{ token(p['id']) }}">
@@ -144,7 +144,7 @@ def create_app(settings: Settings, store: Store,
         posts = store.posts_for_batch(batch["id"]) if batch else []
         posts = sorted(posts, key=lambda p: PLATFORMS.index(p["platform"]))
         return render_template_string(PAGE, batch=batch, posts=posts, labels=LABELS, token=token,
-                                      dry_run=settings.dry_run, local=local_time, wants_image=wants_image, is_mock=is_mock)
+                                      dry_run=settings.dry_run, local=local_time, wants_image=wants_image, typed_fallback=typed_fallback)
 
     @app.post("/posts/<int:post_id>")
     def decide(post_id: int):

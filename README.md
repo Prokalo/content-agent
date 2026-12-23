@@ -14,7 +14,7 @@ sources ──> pick story ──> fill schemas ──> render in frame ──> 
 | Sources | `content_agent/sources.py` | Anthropic, OpenAI, Google DeepMind, Hugging Face, Simon Willison, Latent Space, Import AI, Interconnects, MarkTechPost. Last 72 hours, duplicates removed, stories already used are skipped. |
 | Drafting | `content_agent/writer.py`, `content_agent/platforms/`, `content_agent/generation.py`, `content_agent/voice.md` | Claude picks the story, then fills one small schema per platform. Code checks every length, count and style rule and sends failures back (up to 2 retries); code then assembles the post text from a fixed template. |
 | Brand | `content_agent/brand_tokens.json`, `content_agent/brand.py` | Colors, fonts, sizes, watermark, image style prompt and banned phrases, in one file. |
-| Pictures | `content_agent/frame.py`, `content_agent/templates/base_frame.html.j2`, `content_agent/graph_svg.py`, `content_agent/image_gen.py` | One shared frame rendered by headless Chromium. LinkedIn: a diagram drawn by code from Claude's graph, 1200x1200. Instagram: an OpenAI-generated picture with no text, framed with the headline, 1080x1350. Saved as JPEG, since Instagram's API only accepts JPEG. |
+| Pictures | `content_agent/capture.py`, `content_agent/frame.py`, `content_agent/templates/source_frame.html.j2` | The story's own page, marked up with a highlight, a circle and a handwritten note, rendered by headless Chromium: 1200x1200 for LinkedIn, 1080x1350 for Instagram. Saved as JPEG, since Instagram's API only accepts JPEG. The older diagram and generated-picture code (`graph_svg.py`, `image_gen.py`, `base_frame.html.j2`) is still in the repo but no longer used by the daily run. |
 | Approval page | `content_agent/web.py` | Password-protected page: edit, include or leave out the picture, Approve, Skip. Shows a 280-character counter for X. |
 | Publishers | `content_agent/publishers/` | LinkedIn Posts API, X API v2, Instagram API with Instagram Login. |
 | Scheduler | `content_agent/scheduler.py` | Morning drafts, publishing approved posts, weekly Instagram token refresh. |
@@ -31,19 +31,19 @@ sources ──> pick story ──> fill schemas ──> render in frame ──> 
 
 That's 5 X, 3 LinkedIn and 2 Instagram posts a week; weekends are off. Change it with `SCHEDULE_X`, `SCHEDULE_LINKEDIN` and `SCHEDULE_INSTAGRAM` (for example `tue@19:00,thu@09:00`; leave one empty to turn that platform off).
 
-**Pictures.** No video is made anywhere.
+**Pictures.** No video and no generated images. LinkedIn and Instagram show the story's own page, marked up like a person would: the key sentence highlighted, a short phrase circled, and a handwritten note beside it. X is text only.
 
 | Platform | Picture | Text |
 | --- | --- | --- |
-| X | None | hook, core point, closer; under 280 characters; no hashtags, emoji or links |
-| LinkedIn | Code-drawn diagram (4 to 7 nodes) in the frame | thesis, how it works, 3 or 4 parts, one takeaway, source link |
-| Instagram | Generated focal picture, headline set by code | headline, what it is, 3 or 4 steps to try, source named in words |
+| X | None | your take in three short lines, under 280 characters |
+| LinkedIn | The marked-up source page, 1200x1200 | your take, why, what it means beyond the story, a closing line, the source link |
+| Instagram | The marked-up source page, 1080x1350 | a shorter take and why, the source named in words |
 
-Every picture uses the same frame: the Prokalo mark top left, a topic badge top right (`AGENTS // 01`), `PROKALO` and `prokalo.ai` in the footer, and a teal to emerald to lime rule along the bottom, all in the Prokalo palette (obsidian `#080C0B`, teal `#00BFA5`, emerald `#36F5A2`, lime `#C4FF70`, ivory `#F3F5F2`). The fonts ship in `content_agent/fonts/` under the SIL Open Font License (license files alongside): Syne for headlines, IBM Plex Mono for labels and diagrams. The Ethnocentric wordmark font isn't bundled because its license isn't confirmed; the frame shows the mark instead.
+Claude writes everything in the first person around one opinion, and copies the highlighted sentence and the circled phrase word for word from the article; code checks that they're really there. Headless Chromium opens the page, hides cookie banners and pinned bars, draws the markup and takes the screenshots (`content_agent/capture.py`, `content_agent/js/mark_source.js`). If a page can't be captured, the picture sets the quote in type with the same highlight and circle, and the approval page says so.
 
-The Instagram picture needs `OPENAI_API_KEY` (OpenAI Images API, billed by OpenAI). Without it, a stand-in picture is used and the approval page says so.
+Fonts ship in `content_agent/fonts/` under the SIL Open Font License (license files alongside): Caveat for the handwriting, IBM Plex Mono for the footer, Syne for titles. The footer has the Prokalo mark in the teal to lime palette, your name and prokalo.ai.
 
-To see all three without any API keys: `python scripts/render_samples.py` writes `outputs/sample/` (needs `python -m playwright install chromium` once).
+To see all three without any API keys: `python scripts/render_samples.py` writes `outputs/sample/` (needs `python -m playwright install chromium` once). On pull requests, CI also puts these files on the `results/samples` branch.
 
 **Safety switches.** `DRY_RUN=true` (the default) logs what would be posted and calls no social API. `PUBLISH_MODE=slots` (the default) holds each approved post until its time that day; if you approve after the time has passed, it goes out right away. `PUBLISH_MODE=immediate` publishes the moment you approve.
 
@@ -54,9 +54,8 @@ To see all three without any API keys: `python scripts/render_samples.py` writes
 | Hosting on Railway (Hobby) | $5 a month, includes $5 of usage; a 1 GB volume adds about $0.15 | [Railway pricing](https://docs.railway.com/pricing/plans) |
 | Claude API (Claude Opus 5.6, one call per platform plus the pick) | About $5 a month (roughly 25K input and 5K output tokens a day at $4 / $20 per million) | Claude API pricing |
 | X API (pay per use) | Under $1 a month for 5 posts a week: $0.015 per post (about $0.05 a week for 2-part threads), $0.20 if a post contains a link, so drafts keep links off X. As of Dec 23, 2026 the pricing page lists no separate charge for uploading an image; check the Developer Console before turning pictures on for every X post | [X API pricing](https://docs.x.com/x-api/getting-started/pricing) |
-| OpenAI Images (Instagram pictures, 2 a week) | About $0.10 to $0.50 a month at low to medium quality | OpenAI pricing |
 | LinkedIn, Instagram, Telegram | Free | |
-| **Total** | **About $10 to $12 a month** | |
+| **Total** | **About $10 to $11 a month** | |
 
 Claude Opus 5.6 requires 30-day data retention on your Anthropic account. To spend less, set `CLAUDE_MODEL=claude-sonnet-5-6`.
 

@@ -35,7 +35,8 @@ def validate(post: XPost) -> list[str]:
 
 
 INSTRUCTIONS = (
-    "Fill the X post fields. hook: the single most concrete fact (a number, a name, a date). "
-    "core_point: what it means for people who build with AI. closer: a short takeaway. "
+    "Fill the X post fields as the account owner, in the first person, around one opinion about the story "
+    "(if the story brief gives today's opinion, use it). hook: your take, or the most concrete fact behind it. "
+    "core_point: why you think so, for people who build with AI. closer: a short line of your own. "
     "Plain words, no hashtags, no emoji, no links, no em or en dashes."
 )
