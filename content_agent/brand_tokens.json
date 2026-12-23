@@ -58,8 +58,8 @@
     "sizes": {
       "instagram_headline_px": 56,
       "linkedin_title_px": 36,
-      "diagram_node_px": 18,
-      "diagram_edge_px": 14,
+      "diagram_node_px": 30,
+      "diagram_edge_px": 22,
       "badge_px": 16,
       "footer_px": 14
     }
