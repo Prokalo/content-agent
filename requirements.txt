@@ -1,0 +1,9 @@
+anthropic>=2.25
+feedparser>=6.0
+requests>=2.32
+requests-oauthlib>=2.0
+beautifulsoup4>=4.12
+Pillow>=11.0
+flask>=3.1
+apscheduler>=3.11,<4
+gunicorn>=23.0
