@@ -22,7 +22,7 @@ def test_svg_is_valid_xml_with_brand_colors_and_escaped_labels():
     root = ET.fromstring(svg)
     assert root.tag.endswith("svg") and root.get("viewBox") == f"0 0 {WIDTH} {HEIGHT}"
     assert "Tools &amp; &lt;state&gt;" in svg
-    assert "#5364FF" in svg and "#718CFF" in svg and "IBM Plex Mono" in svg
+    assert "#36F5A2" in svg and "#00BFA5" in svg and "#C4FF70" in svg and "IBM Plex Mono" in svg
     assert 'stroke-dasharray="8 6"' in svg  # the loop is dashed
     assert svg.count("<rect") >= len(NODES)
 

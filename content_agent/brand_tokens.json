@@ -9,31 +9,35 @@
     }
   },
   "colors": {
-    "canvas": "#080A10",
-    "surface": "#11141E",
-    "surface_elevated": "#181C2A",
-    "border": "#232838",
-    "border_subtle": "#1A1E2B",
-    "text_primary": "#F5F6F8",
-    "text_secondary": "#9CA3AF",
-    "text_muted": "#6B7280",
+    "canvas": "#080C0B",
+    "surface": "#0F1513",
+    "surface_elevated": "#151D1A",
+    "border": "#1F2A26",
+    "border_subtle": "#16201C",
+    "text_primary": "#F3F5F2",
+    "text_secondary": "#A3ADA8",
+    "text_muted": "#6E7A75",
     "accent": {
-      "primary": "#5364FF",
-      "deep": "#4147E8",
-      "light": "#718CFF",
-      "glow": "rgba(83, 100, 255, 0.22)"
+      "primary": "#36F5A2",
+      "deep": "#00BFA5",
+      "light": "#C4FF70",
+      "glow": "rgba(54, 245, 162, 0.16)",
+      "tint": "rgba(54, 245, 162, 0.08)",
+      "tint_border": "rgba(54, 245, 162, 0.32)",
+      "gradient": "linear-gradient(90deg, #00BFA5 0%, #36F5A2 50%, #C4FF70 100%)"
     },
     "diagram": {
-      "node_input_fill": "#11141E",
-      "node_input_stroke": "#2E3548",
-      "node_process_fill": "#141826",
-      "node_process_stroke": "#4147E8",
-      "node_highlight_fill": "#1A2040",
-      "node_highlight_stroke": "#5364FF",
-      "node_output_fill": "#11141E",
-      "node_output_stroke": "#718CFF",
-      "edge_stroke": "#4B5563",
-      "edge_highlight_stroke": "#718CFF"
+      "node_input_fill": "#0F1513",
+      "node_input_stroke": "#2A3833",
+      "node_process_fill": "#111917",
+      "node_process_stroke": "#00BFA5",
+      "node_highlight_fill": "#12261F",
+      "node_highlight_stroke": "#36F5A2",
+      "node_output_fill": "#0F1513",
+      "node_output_stroke": "#C4FF70",
+      "edge_stroke": "#4A5651",
+      "edge_highlight_stroke": "#36F5A2",
+      "highlight_glow": "rgba(54, 245, 162, 0.40)"
     }
   },
   "typography": {
@@ -70,7 +74,7 @@
       "height_px": 1350,
       "padding_px": 56,
       "border_radius_px": 16,
-      "scrim_gradient": "linear-gradient(180deg, rgba(8,10,16,0) 45%, rgba(8,10,16,0.92) 88%, #080A10 100%)"
+      "scrim_gradient": "linear-gradient(180deg, rgba(8,12,11,0) 45%, rgba(8,12,11,0.92) 88%, #080C0B 100%)"
     },
     "linkedin": {
       "width_px": 1200,
@@ -92,7 +96,7 @@
     "bottom_accent_rule_px": 3
   },
   "prompts": {
-    "instagram_style_prefix": "Minimalist high-contrast 3D editorial render on a deep obsidian #080A10 void background, sleek architectural geometry and subtle translucent glass surfaces, dramatic rim lighting in Electric Indigo (#5364FF) and soft cool white (#F5F6F8), ultra-clean studio composition inspired by Linear and Vercel, centered focal subject with generous negative space at top and bottom for framing, 8k octane render, sharp focus, zero text, zero letters, zero logos, zero watermarks.",
+    "instagram_style_prefix": "Minimalist high-contrast 3D editorial render on a deep obsidian #080C0B void background, sleek architectural geometry and subtle translucent glass surfaces, dramatic rim lighting in teal (#00BFA5) and emerald green (#36F5A2) with a touch of lime (#C4FF70) and soft ivory white (#F3F5F2), ultra-clean studio composition inspired by Linear and Vercel, centered focal subject with generous negative space at top and bottom for framing, 8k octane render, sharp focus, zero text, zero letters, zero logos, zero watermarks.",
     "instagram_negative_prompt": "text, typography, letters, numbers, watermark, logo, signature, bright white background, cluttered, cartoonish, low contrast, blurry, stock photo look"
   },
   "guardrails": {

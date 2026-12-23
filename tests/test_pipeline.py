@@ -34,7 +34,7 @@ class FakeWriter:
 def fake_render(html, platform, png_path):
     size = (1200, 1200) if platform == "linkedin" else (1080, 1350)
     assert "<html" in html and f'class="frame {platform}"' in html
-    Image.new("RGB", size, (8, 10, 16)).save(png_path, "PNG")
+    Image.new("RGB", size, (8, 12, 11)).save(png_path, "PNG")
     return png_path
 
 

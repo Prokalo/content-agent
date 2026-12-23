@@ -85,6 +85,6 @@ def test_word_limit_and_clean():
 
 def test_brand_tokens_and_badge():
     t = tokens()
-    assert t["colors"]["canvas"] == "#080A10" and t["colors"]["accent"]["primary"] == "#5364FF"
+    assert t["colors"]["canvas"] == "#080C0B" and t["colors"]["accent"]["primary"] == "#36F5A2"
     assert t["layout"]["instagram"]["width_px"] == 1080 and t["layout"]["linkedin"]["height_px"] == 1200
     assert badge("agents", 1) == "AGENTS // 01" and badge("Claude API", 14) == "CLAUDE API // 14"

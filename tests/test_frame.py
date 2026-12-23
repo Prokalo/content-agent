@@ -11,7 +11,7 @@ needs_chromium = pytest.mark.skipif(not frame.chromium_available(), reason="Chro
 def test_linkedin_html_has_brand_shell_and_escapes_text():
     html = frame.build_html("linkedin", category="claude api", sequence=3,
                             diagram_title="A <paused> turn & more", diagram_svg=diagram_svg(POST))
-    assert "--canvas: #080A10" in html and "--width: 1200px" in html and "--height: 1200px" in html
+    assert "--canvas: #080C0B" in html and "--width: 1200px" in html and "--height: 1200px" in html
     assert "CLAUDE API // 03" in html and "PROKALO" in html and "prokalo.ai" in html
     assert "A &lt;paused&gt; turn &amp; more" in html
     assert "<svg" in html and "data:image/svg+xml;base64," in html  # diagram inline, logo embedded
@@ -22,7 +22,7 @@ def test_instagram_html_uses_its_layout_and_scrim():
     html = frame.build_html("instagram", category="agents", sequence=1, headline="AI that acts in code",
                             image_data_uri="data:image/png;base64,AAAA")
     assert "--width: 1080px" in html and "--height: 1350px" in html and "--pad: 56px" in html
-    assert "linear-gradient(180deg, rgba(8,10,16,0) 45%" in html
+    assert "linear-gradient(180deg, rgba(8,12,11,0) 45%" in html
     assert 'class="bg-art" src="data:image/png;base64,AAAA"' in html and "AGENTS // 01" in html
 
 
@@ -38,7 +38,7 @@ def test_renders_png_at_exact_size(tmp_path):
     png = frame.render_png(html, "linkedin", tmp_path / "li.png")
     im = Image.open(png)
     assert im.format == "PNG" and im.size == (1200, 1200)
-    assert im.getpixel((600, 1198))[2] > 200  # bottom accent rule is indigo
+    assert im.getpixel((600, 1198))[1] > 200  # bottom accent rule is the teal to lime gradient
 
 
 def test_every_bundled_font_has_its_license():
@@ -46,3 +46,10 @@ def test_every_bundled_font_has_its_license():
     assert fonts == ["IBMPlexMono-Medium.ttf", "IBMPlexMono-Regular.ttf", "Syne-Variable.ttf"]
     for lic in ("LICENSE-Syne.txt", "LICENSE-IBMPlexMono.txt"):
         assert "SIL OPEN FONT LICENSE" in (frame.FONT_DIR / lic).read_text()
+
+
+def test_frame_uses_only_the_prokalo_palette():
+    html = frame.build_html("linkedin", category="agents", sequence=1, diagram_title="t", diagram_svg=diagram_svg(POST))
+    for old in ("#5364FF", "#718CFF", "#4147E8", "#080A10", "83, 100, 255", "83,100,255"):
+        assert old not in html
+    assert "#00BFA5 0%, #36F5A2 50%, #C4FF70 100%" in html and "--text-primary: #F3F5F2" in html

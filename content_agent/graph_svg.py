@@ -198,7 +198,7 @@ def render_svg(nodes: list[GNode], edges: list[GEdge]) -> str:
         x, y, w, h = pos[n.id]
         fill = dg[f"node_{n.type}_fill"]
         stroke = dg[f"node_{n.type}_stroke"]
-        glow = ' style="filter: drop-shadow(0 0 12px rgba(83,100,255,0.45))"' if n.type == "highlight" else ""
+        glow = f' style="filter: drop-shadow(0 0 12px {dg["highlight_glow"]})"' if n.type == "highlight" else ""
         out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{radius}" fill="{fill}" '
                    f'stroke="{stroke}" stroke-width="{stroke_w}"{glow}/>')
         weight = 500 if n.type in ("highlight", "output") else 400

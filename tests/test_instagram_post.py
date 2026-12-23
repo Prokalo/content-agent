@@ -21,7 +21,7 @@ def test_sample_is_valid_and_caption_is_fixed():
 
 def test_prompt_is_style_prefix_subject_and_negatives():
     prompt = image_prompt(POST)
-    assert prompt.startswith("Minimalist high-contrast 3D editorial render on a deep obsidian #080A10")
+    assert prompt.startswith("Minimalist high-contrast 3D editorial render on a deep obsidian #080C0B")
     assert "Subject: A single glass hourglass" in prompt
     assert prompt.rstrip().endswith("stock photo look.") and "Avoid: text, typography" in prompt
 

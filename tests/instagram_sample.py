@@ -10,5 +10,5 @@ POST = InstagramPost(
                       "Resend them to continue instead of restarting the turn",
                       "Cap resumes per turn, since earlier output is billed as input"],
     image_subject=("A single glass hourglass suspended in the void, its falling sand frozen mid-stream "
-                   "and glowing indigo, with a thin ring of light around its waist"),
+                   "and glowing emerald, with a thin ring of light around its waist"),
 )
