@@ -47,7 +47,7 @@ class Settings:
     review_username: str = "elias"
     review_password: str = ""
     timezone: str = "America/Chicago"
-    draft_time: str = "07:00"
+    draft_time: str = "06:45"
     draft_days: str = "mon-fri"
     publish_mode: str = "immediate"
     slots: dict[str, str] = field(default_factory=dict)
@@ -106,7 +106,7 @@ def load_settings() -> Settings:
         review_username=_str("REVIEW_USERNAME", "elias"),
         review_password=_str("REVIEW_PASSWORD"),
         timezone=_str("TIMEZONE", "America/Chicago"),
-        draft_time=_str("DRAFT_TIME", "07:00"),
+        draft_time=_str("DRAFT_TIME", "06:45"),
         draft_days=_str("DRAFT_DAYS", "mon-fri"),
         publish_mode=publish_mode,
         slots={
