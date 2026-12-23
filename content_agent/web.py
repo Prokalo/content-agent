@@ -12,7 +12,8 @@ import hmac
 import json
 import logging
 import re
-from datetime import timezone
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from typing import Callable
 
 from flask import Flask, Response, abort, redirect, render_template_string, request, send_from_directory, url_for
@@ -68,7 +69,7 @@ PAGE = """<!doctype html>
  </form>
  {% else %}
   <pre>{{ p['body'] }}</pre>
-  {% if p['publish_at'] and p['status'] == 'approved' %}<p class="muted">Goes out at {{ p['publish_at'] }} UTC</p>{% endif %}
+  {% if p['publish_at'] and p['status'] == 'approved' %}<p class="muted">Goes out {{ local(p['publish_at']) }}</p>{% endif %}
   {% if p['remote_id'] %}<p class="muted">Posted: {{ p['remote_id'] }}</p>{% endif %}
   {% if p['error'] %}<p class="err">{{ p['error'] }}</p>{% endif %}
  {% endif %}
@@ -101,6 +102,12 @@ def create_app(settings: Settings, store: Store,
     app = Flask(__name__)
     secret = settings.review_password.encode()
 
+    tz = ZoneInfo(settings.timezone)
+
+    def local_time(iso: str) -> str:
+        dt = datetime.fromisoformat(iso).astimezone(tz)
+        return dt.strftime("%a %b %d, %I:%M %p").replace(" 0", " ")
+
     def token(post_id: int) -> str:
         return hmac.new(secret, f"post:{post_id}".encode(), hashlib.sha256).hexdigest()
 
@@ -131,7 +138,7 @@ def create_app(settings: Settings, store: Store,
         posts = store.posts_for_batch(batch["id"]) if batch else []
         posts = sorted(posts, key=lambda p: PLATFORMS.index(p["platform"]))
         return render_template_string(PAGE, batch=batch, posts=posts, labels=LABELS, token=token,
-                                      dry_run=settings.dry_run)
+                                      dry_run=settings.dry_run, local=local_time)
 
     @app.post("/posts/<int:post_id>")
     def decide(post_id: int):

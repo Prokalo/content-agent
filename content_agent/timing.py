@@ -9,14 +9,28 @@ from .config import Settings
 
 
 def publish_time(settings: Settings, platform: str, now: datetime | None = None) -> datetime:
-    """Return the UTC time to publish: now, or the platform's next slot."""
+    """Return the UTC time to publish an approved post.
+
+    immediate: now.
+    slots: today's slot for the platform if it is still ahead; now if today's
+    slot has already passed (a late approval should not wait a week); otherwise
+    the platform's next scheduled day and time.
+    """
     now = now or datetime.now(timezone.utc)
-    if settings.publish_mode == "immediate":
+    days = settings.schedule.get(platform, {})
+    if settings.publish_mode == "immediate" or not days:
         return now
     tz = ZoneInfo(settings.timezone)
-    hh, mm = (int(x) for x in settings.slots[platform].split(":"))
     local_now = now.astimezone(tz)
-    slot = datetime.combine(local_now.date(), time(hh, mm), tz)
-    if slot <= local_now:
-        slot += timedelta(days=1)
-    return slot.astimezone(timezone.utc)
+    for offset in range(8):
+        day = local_now.date() + timedelta(days=offset)
+        hhmm = days.get(day.weekday())
+        if hhmm is None:
+            continue
+        hh, mm = (int(x) for x in hhmm.split(":"))
+        slot = datetime.combine(day, time(hh, mm), tz)
+        if slot > local_now:
+            return slot.astimezone(timezone.utc)
+        if offset == 0:
+            return now  # due today, slot already passed
+    return now

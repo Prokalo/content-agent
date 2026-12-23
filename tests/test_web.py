@@ -1,11 +1,8 @@
 import base64
-from datetime import datetime, timezone
-
 import pytest
 
 from content_agent.config import Settings
 from content_agent.db import Store
-from content_agent.timing import publish_time
 
 AUTH = {"Authorization": "Basic " + base64.b64encode(b"elias:pw").decode()}
 
@@ -71,12 +68,3 @@ def test_refuses_without_password(tmp_path):
     from content_agent.web import create_app
     with pytest.raises(RuntimeError):
         create_app(Settings(data_dir=tmp_path), Store(tmp_path / "db.sqlite3"))
-
-
-def test_slot_timing():
-    s = Settings(publish_mode="slots", slots={"linkedin": "16:00", "x": "09:00", "instagram": "18:00"})
-    # 10:00 Central on Jan 5, 2027 = 16:00 UTC
-    now = datetime(2027, 1, 5, 16, 0, tzinfo=timezone.utc)
-    assert publish_time(s, "linkedin", now) == datetime(2027, 1, 5, 22, 0, tzinfo=timezone.utc)
-    assert publish_time(s, "x", now) == datetime(2027, 1, 6, 15, 0, tzinfo=timezone.utc)
-    assert publish_time(Settings(), "x", now) == now

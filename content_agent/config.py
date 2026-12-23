@@ -11,6 +11,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .schedule import DEFAULT_SCHEDULE, parse_platform
+
 PLATFORMS = ("linkedin", "x", "instagram")
 
 
@@ -48,9 +50,9 @@ class Settings:
     review_password: str = ""
     timezone: str = "America/Chicago"
     draft_time: str = "06:45"
-    draft_days: str = "mon-fri"
-    publish_mode: str = "immediate"
-    slots: dict[str, str] = field(default_factory=dict)
+    publish_mode: str = "slots"
+    schedule: dict[str, dict[int, str]] = field(
+        default_factory=lambda: {p: parse_platform(s) for p, s in DEFAULT_SCHEDULE.items()})
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     linkedin_access_token: str = ""
@@ -96,7 +98,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    publish_mode = _str("PUBLISH_MODE", "immediate").lower()
+    publish_mode = _str("PUBLISH_MODE", "slots").lower()
     if publish_mode not in {"immediate", "slots"}:
         raise ValueError("PUBLISH_MODE must be 'immediate' or 'slots'")
     return Settings(
@@ -107,13 +109,9 @@ def load_settings() -> Settings:
         review_password=_str("REVIEW_PASSWORD"),
         timezone=_str("TIMEZONE", "America/Chicago"),
         draft_time=_str("DRAFT_TIME", "06:45"),
-        draft_days=_str("DRAFT_DAYS", "mon-fri"),
         publish_mode=publish_mode,
-        slots={
-            "linkedin": _str("SLOT_LINKEDIN", "16:00"),
-            "x": _str("SLOT_X", "09:00"),
-            "instagram": _str("SLOT_INSTAGRAM", "18:00"),
-        },
+        schedule={p: parse_platform(os.environ.get(f"SCHEDULE_{p.upper()}", DEFAULT_SCHEDULE[p]))
+                  for p in PLATFORMS},
         telegram_bot_token=_str("TELEGRAM_BOT_TOKEN"),
         telegram_chat_id=_str("TELEGRAM_CHAT_ID"),
         linkedin_access_token=_str("LINKEDIN_ACCESS_TOKEN"),

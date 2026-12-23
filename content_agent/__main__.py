@@ -14,7 +14,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="content_agent")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("check", help="show which settings each platform still needs")
-    sub.add_parser("draft", help="run the morning draft job once, now")
+    draft = sub.add_parser("draft", help="run the morning draft job once, now")
+    draft.add_argument("--platforms", default="", help="comma list; default: the platforms due today")
     sub.add_parser("publish-due", help="publish approved posts whose time has come")
     sub.add_parser("linkedin-whoami", help="print LINKEDIN_AUTHOR_URN for your access token")
     sub.add_parser("refresh-instagram-token", help="extend the Instagram token by 60 days")
@@ -28,6 +29,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "check":
         print(f"DRY_RUN={settings.dry_run}  PUBLISH_MODE={settings.publish_mode}")
+        from .schedule import DAYS
+        for p in PLATFORMS:
+            days = settings.schedule[p]
+            print(f"  {p:10s} " + (", ".join(f"{DAYS[d]} {t}" for d, t in sorted(days.items())) or "never"))
         print("approval page:", "ready" if settings.review_password else "missing REVIEW_PASSWORD")
         for p in PLATFORMS:
             missing = settings.missing_for(p)
@@ -40,8 +45,16 @@ def main(argv: list[str] | None = None) -> int:
 
     store = Store(settings.db_path)
     if args.cmd == "draft":
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
         from .pipeline import run_daily
-        print("batch", run_daily(settings, store), "ready at", settings.public_base_url)
+        from .schedule import due_platforms
+        platforms = [p.strip() for p in args.platforms.split(",") if p.strip()] or \
+            due_platforms(settings.schedule, datetime.now(ZoneInfo(settings.timezone)).date())
+        if not platforms:
+            print("nothing scheduled today; pass --platforms linkedin,x,instagram to draft anyway")
+            return 0
+        print("batch", run_daily(settings, store, platforms=platforms), "ready at", settings.public_base_url)
     elif args.cmd == "publish-due":
         from .publishers import load_all
         from .scheduler import publish_due
