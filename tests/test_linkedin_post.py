@@ -47,3 +47,12 @@ def test_unknown_edge_target_is_a_diagram_problem():
 
 def test_svg_renders():
     assert diagram_svg(POST).startswith("<svg")
+
+
+def test_whitespace_only_fields_are_rejected():
+    comps = list(POST.components)
+    comps[1] = comps[1].model_copy(update={"function": " \n "})
+    bad = POST.model_copy(update={"thesis": "  ", "category": "\t", "components": comps})
+    problems = " ".join(validate(bad))
+    assert "thesis is empty" in problems and "category is empty" in problems
+    assert "component 2 function is empty" in problems

@@ -69,7 +69,8 @@ def validate(post: LinkedInPost) -> list[str]:
     if not 3 <= len(post.components) <= 4:
         p.append(f"components has {len(post.components)} items; it needs 3 or 4")
     for i, comp in enumerate(post.components, 1):
-        p += empty(f"component {i} name", comp.name) + too_many_words(f"component {i} function", comp.function, 18)
+        p += empty(f"component {i} name", comp.name) + empty(f"component {i} function", comp.function)
+        p += too_many_words(f"component {i} function", comp.function, 18)
     if not 4 <= len(post.nodes) <= 7:
         p.append(f"nodes has {len(post.nodes)} items; it needs 4 to 7")
     for nd in post.nodes:
