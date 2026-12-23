@@ -14,7 +14,7 @@ def test_fonts_ship_with_the_package_and_have_licenses():
         assert (FONT_DIR / name).is_file()
         font(next(k for k, v in FONTS.items() if v == name), 20)  # loads without falling back
     licenses = {p.name for p in FONT_DIR.glob("LICENSE-*.txt")}
-    assert licenses == {"LICENSE-Inter.txt", "LICENSE-LiberationMono.txt"}
+    assert {"LICENSE-Inter.txt", "LICENSE-LiberationMono.txt"} <= licenses
     for lic in licenses:
         assert "SIL OPEN FONT LICENSE Version 1.1" in (FONT_DIR / lic).read_text()
 
@@ -72,3 +72,13 @@ def test_blank_number_counts_as_no_number():
         for size in SIZES:
             img = draw_card(Card(headline="Headline", subline="Proof.", source="Lab", number=blank), size)
             assert img.size == SIZES[size]
+
+
+def test_every_bundled_font_has_a_license_file():
+    from content_agent.images import FONT_DIR as D
+    fonts = {p.name for p in D.iterdir() if p.suffix in (".otf", ".ttf")}
+    families = {"Inter": "LICENSE-Inter.txt", "Liberation": "LICENSE-LiberationMono.txt",
+                "Syne": "LICENSE-Syne.txt", "IBMPlex": "LICENSE-IBMPlexMono.txt"}
+    for f in fonts:
+        lic = next(v for k, v in families.items() if f.startswith(k))
+        assert (D / lic).is_file()

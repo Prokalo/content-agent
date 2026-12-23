@@ -12,4 +12,6 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
+      # Chromium for the BaseFrame renderer (Playwright); its PNG tests skip without it.
+      - run: python -m playwright install --with-deps chromium
       - run: pytest -q
