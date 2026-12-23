@@ -15,15 +15,15 @@ from pathlib import Path
 import anthropic
 import requests
 from bs4 import BeautifulSoup
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
+from .generation import GenerationError, generate_validated, structured_call
 from .sources import Story
 
 log = logging.getLogger(__name__)
 
 VOICE_PATH = Path(__file__).with_name("voice.md")
 X_LIMIT = 280
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
 class Pick(BaseModel):
@@ -43,8 +43,7 @@ class DailyDraft(BaseModel):
     image_subline: str = Field(description="Proof line for the picture card: at most 110 characters, a concrete fact from the story")
 
 
-class DraftError(RuntimeError):
-    pass
+DraftError = GenerationError  # kept for callers that catch DraftError
 
 
 def load_voice() -> str:
@@ -102,32 +101,12 @@ class Writer:
         self.client = client or anthropic.Anthropic()
 
     def _parse(self, system: str, messages: list[dict], schema: type[BaseModel], effort: str):
-        # Fallbacks: if a safety classifier declines, the API retries on a fallback model.
-        for _ in range(2):
-            try:
-                resp = self.client.beta.messages.parse(
-                    model=self.model,
-                    max_tokens=16000,
-                    system=system,
-                    messages=messages,
-                    output_format=schema,
-                    output_config={"effort": effort},
-                    betas=[FALLBACK_BETA],
-                    fallbacks="default",
-                )
-            except ValidationError as exc:  # cut-off or malformed JSON
-                log.warning("structured output did not validate: %s", exc)
-                continue
-            if resp.stop_reason != "schema_enforcement_failed":
-                break
-            log.warning("schema enforcement failed; resending once")
-        else:
-            raise DraftError("structured output failed twice")
-        if resp.stop_reason == "refusal":
-            raise DraftError("Claude declined this story")
-        if resp.stop_reason != "end_turn" or resp.parsed_output is None:
-            raise DraftError(f"no usable output (stop_reason={resp.stop_reason})")
-        return resp
+        return structured_call(self.client, self.model, system, messages, schema, effort)
+
+    def generate(self, schema, validators, user: str, task: str, effort: str = "medium"):
+        """Fill `schema` for a platform module, with the voice guide plus `task` as the system prompt."""
+        return generate_validated(self.client, model=self.model, system=load_voice() + "\n\n## Task\n" + task,
+                                  user=user, schema=schema, validators=validators, effort=effort)
 
     def pick(self, stories: list[Story]) -> tuple[Story, str]:
         if not stories:

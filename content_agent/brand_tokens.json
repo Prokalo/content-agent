@@ -1,0 +1,110 @@
+{
+  "version": "1.0.0",
+  "brand": {
+    "name": "PROKALO",
+    "domain": "prokalo.ai",
+    "taglines": {
+      "primary": "From intent to production",
+      "secondary": "Built to Act."
+    }
+  },
+  "colors": {
+    "canvas": "#080A10",
+    "surface": "#11141E",
+    "surface_elevated": "#181C2A",
+    "border": "#232838",
+    "border_subtle": "#1A1E2B",
+    "text_primary": "#F5F6F8",
+    "text_secondary": "#9CA3AF",
+    "text_muted": "#6B7280",
+    "accent": {
+      "primary": "#5364FF",
+      "deep": "#4147E8",
+      "light": "#718CFF",
+      "glow": "rgba(83, 100, 255, 0.22)"
+    },
+    "diagram": {
+      "node_input_fill": "#11141E",
+      "node_input_stroke": "#2E3548",
+      "node_process_fill": "#141826",
+      "node_process_stroke": "#4147E8",
+      "node_highlight_fill": "#1A2040",
+      "node_highlight_stroke": "#5364FF",
+      "node_output_fill": "#11141E",
+      "node_output_stroke": "#718CFF",
+      "edge_stroke": "#4B5563",
+      "edge_highlight_stroke": "#718CFF"
+    }
+  },
+  "typography": {
+    "wordmark": {
+      "family": "Ethnocentric, sans-serif",
+      "letter_spacing": "0.12em"
+    },
+    "display": {
+      "family": "Syne, sans-serif",
+      "weights": {
+        "semibold": 600,
+        "bold": 700
+      }
+    },
+    "mono": {
+      "family": "IBM Plex Mono, monospace",
+      "weights": {
+        "regular": 400,
+        "medium": 500
+      }
+    },
+    "sizes": {
+      "instagram_headline_px": 56,
+      "linkedin_title_px": 36,
+      "diagram_node_px": 18,
+      "diagram_edge_px": 14,
+      "badge_px": 16,
+      "footer_px": 14
+    }
+  },
+  "layout": {
+    "instagram": {
+      "width_px": 1080,
+      "height_px": 1350,
+      "padding_px": 56,
+      "border_radius_px": 16,
+      "scrim_gradient": "linear-gradient(180deg, rgba(8,10,16,0) 45%, rgba(8,10,16,0.92) 88%, #080A10 100%)"
+    },
+    "linkedin": {
+      "width_px": 1200,
+      "height_px": 1200,
+      "padding_px": 64,
+      "border_radius_px": 16,
+      "diagram_node_radius_px": 10,
+      "diagram_stroke_width_px": 2
+    }
+  },
+  "watermark": {
+    "logo_svg_path": "./assets/prokalo-mark.svg",
+    "logo_position": "top-left",
+    "logo_height_px": 28,
+    "badge_position": "top-right",
+    "badge_format": "{{ category | upper }} // {{ sequence | pad_zero(2) }}",
+    "footer_left": "PROKALO",
+    "footer_right": "prokalo.ai",
+    "bottom_accent_rule_px": 3
+  },
+  "prompts": {
+    "instagram_style_prefix": "Minimalist high-contrast 3D editorial render on a deep obsidian #080A10 void background, sleek architectural geometry and subtle translucent glass surfaces, dramatic rim lighting in Electric Indigo (#5364FF) and soft cool white (#F5F6F8), ultra-clean studio composition inspired by Linear and Vercel, centered focal subject with generous negative space at top and bottom for framing, 8k octane render, sharp focus, zero text, zero letters, zero logos, zero watermarks.",
+    "instagram_negative_prompt": "text, typography, letters, numbers, watermark, logo, signature, bright white background, cluttered, cartoonish, low contrast, blurry, stock photo look"
+  },
+  "guardrails": {
+    "x_max_chars": 280,
+    "banned_openers": [
+      "In today's fast-paced world",
+      "In the ever-evolving",
+      "Let's dive in",
+      "Game-changer",
+      "Unlock the power",
+      "Imagine a world",
+      "Here's why"
+    ]
+  }
+}
