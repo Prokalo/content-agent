@@ -46,3 +46,26 @@ def test_partial_thread_failure_is_reported(tmp_path, monkeypatch):
     monkeypatch.setattr(xpub.requests, "post", lambda *a, **k: responses.pop(0))
     assert publish_post(settings, store, pid) == "failed"
     assert "first post 1 is live" in store.get_post(pid)["error"]
+
+
+def test_ticked_picture_goes_on_first_post_only(tmp_path, monkeypatch):
+    settings, store, _ = setup(tmp_path, "unused")
+    (tmp_path / "media").mkdir()
+    name = "d" * 32 + ".jpg"
+    (tmp_path / "media" / name).write_bytes(b"\xff\xd8\xff")
+    b = store.create_batch("T2", "u2", "s")
+    pid = store.add_post(b, "x", "one\n\n---\n\ntwo", {"attach_image": True}, image_path=name)
+    store.set_status(pid, "approved", publish_at="2026-01-01T00:00:00+00:00")
+    calls = []
+
+    def fake_post(url, json, auth, timeout):
+        calls.append((url, json))
+        if url.endswith("/media/upload"):
+            return SimpleNamespace(status_code=200, json=lambda: {"data": {"id": "M9"}}, text="")
+        return SimpleNamespace(status_code=201, json=lambda: {"data": {"id": str(len(calls))}}, text="")
+
+    monkeypatch.setattr(xpub.requests, "post", fake_post)
+    assert publish_post(settings, store, pid) == "published"
+    assert calls[0][0].endswith("/2/media/upload") and calls[0][1]["media_category"] == "tweet_image"
+    assert calls[1][1]["media"] == {"media_ids": ["M9"]}
+    assert "media" not in calls[2][1]

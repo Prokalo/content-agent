@@ -32,6 +32,10 @@ def test_run_daily_creates_three_drafts(tmp_path):
     img = Image.open(settings.media_dir / posts["instagram"]["image_path"])
     assert img.format == "JPEG" and img.size == (1080, 1350)
     assert store.seen("https://example.com/a")
+    import json
+    picks = {pl: json.loads(p["extra"])["attach_image"] for pl, p in posts.items()}
+    assert picks == {"linkedin": True, "x": False, "instagram": True}
+    assert posts["linkedin"]["image_path"] == posts["instagram"]["image_path"]
 
 
 def test_run_daily_skips_seen(tmp_path):
