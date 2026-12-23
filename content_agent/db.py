@@ -103,6 +103,11 @@ class Store:
             )
             return int(cur.lastrowid)
 
+    def next_issue_number(self) -> int:
+        """The number printed on the next picture card (N.001, N.002, ...)."""
+        row = self._conn.execute("SELECT COALESCE(MAX(id), 0) FROM batches").fetchone()
+        return row[0] + 1
+
     def latest_batch(self) -> sqlite3.Row | None:
         return self._conn.execute("SELECT * FROM batches ORDER BY id DESC LIMIT 1").fetchone()
 

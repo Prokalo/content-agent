@@ -7,14 +7,12 @@ import logging
 
 from .config import PLATFORMS, Settings
 from .db import Store
-from .images import render_card
+from .images import PLATFORM_SIZE, Card, render_cards
 from .notify import send_morning_ping
 from .sources import collect
 from .writer import Writer, fetch_article_text
 
 log = logging.getLogger(__name__)
-
-HANDLE = "Elias Arellano  |  AI engineering"
 
 # Whether the picture card is attached by default. Instagram always needs it;
 # LinkedIn posts with an image tend to stand out in the feed; X stays text-first,
@@ -38,19 +36,26 @@ def run_daily(settings: Settings, store: Store, writer: Writer | None = None,
     log.info("picked %s (%s): %s", story.title, story.source, reason)
     draft = writer.write(story, article_fetcher(story.url))
 
-    image = render_card(draft.image_headline, draft.image_subline, story.source, HANDLE, settings.media_dir)
+    # One card, two sizes: portrait for Instagram, wide for LinkedIn and X.
+    card = Card(headline=draft.image_headline, subline=draft.image_subline, source=story.source,
+                kicker=draft.image_kicker, number=draft.image_number, issue=store.next_issue_number())
+    images = render_cards(card, settings.media_dir)
+
+    def image_for(platform: str) -> str:
+        return images[PLATFORM_SIZE[platform]].name
 
     batch_id = store.create_batch(story.title, story.url, story.source, draft.angle)
     picture = {"headline": draft.image_headline, "subline": draft.image_subline}
     if "linkedin" in platforms:
         store.add_post(batch_id, "linkedin", draft.linkedin,
-                       {**picture, "attach_image": IMAGE_DEFAULTS["linkedin"]}, image_path=image.name)
+                       {**picture, "attach_image": IMAGE_DEFAULTS["linkedin"]}, image_path=image_for("linkedin"))
     if "x" in platforms:
         store.add_post(batch_id, "x", "\n\n---\n\n".join(draft.x_posts),
-                       {**picture, "thread": draft.x_posts, "attach_image": IMAGE_DEFAULTS["x"]}, image_path=image.name)
+                       {**picture, "thread": draft.x_posts, "attach_image": IMAGE_DEFAULTS["x"]},
+                       image_path=image_for("x"))
     if "instagram" in platforms:
         store.add_post(batch_id, "instagram", draft.instagram_caption,
-                       {**picture, "attach_image": True}, image_path=image.name)
+                       {**picture, "attach_image": True}, image_path=image_for("instagram"))
     store.mark_seen(story.url)
 
     names = ", ".join({"linkedin": "LinkedIn", "x": "X", "instagram": "Instagram"}[p] for p in platforms)
