@@ -124,6 +124,10 @@ def _block(d, x: float, y: float, lines: list[str], f, fill, leading: float) -> 
 
 
 def draw_card(card: Card, size: str) -> Image.Image:
+    # Collapse whitespace so a blank or newline-only field counts as empty.
+    card = Card(headline=card.headline.strip(), subline=" ".join(card.subline.split()),
+                source=" ".join(card.source.split()), kicker=" ".join(card.kicker.split()),
+                number=" ".join(card.number.split()), issue=card.issue)
     W, H = SIZES[size]
     wide = size == "wide"
     img = Image.new("RGB", (W, H), BG)

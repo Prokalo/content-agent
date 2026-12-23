@@ -75,6 +75,11 @@ def validate_draft(d: DailyDraft) -> list[str]:
             problems.append(f"X post {i} is {len(p)} characters; the limit is {X_LIMIT}")
         if "http://" in p or "https://" in p:
             problems.append(f"X post {i} contains a URL; remove it (links cost more on the X API)")
+    for name in ("image_headline", "image_subline"):
+        if not getattr(d, name).strip():
+            problems.append(f"{name} is empty")
+    if d.image_number and not d.image_number.strip():
+        problems.append("image_number is only whitespace; use an empty string when there is no number")
     if len(d.image_kicker) > 24:
         problems.append("image_kicker is longer than 24 characters")
     if len(d.image_number) > 12:

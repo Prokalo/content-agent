@@ -34,6 +34,8 @@ def test_validate_checks_card_text_lengths():
     problems = " ".join(validate_draft(d))
     assert "image_kicker" in problems and "image_number" in problems and "image_headline" in problems
     assert validate_draft(good_draft(image_number="")) == []
+    assert any("whitespace" in p for p in validate_draft(good_draft(image_number=" ")))
+    assert any("image_headline is empty" in p for p in validate_draft(good_draft(image_headline="  ")))
 
 
 class FakeMessages:

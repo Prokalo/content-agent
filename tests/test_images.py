@@ -65,3 +65,10 @@ def test_long_text_stays_inside_the_frame():
         assert img.crop((w - p + 4, m + 30, w - m - 4, h - m - 30)).getextrema() == empty
         assert img.crop((w - m + 16, 0, w, h)).getextrema() == empty
         assert img.crop((0, h - m + 16, w, h)).getextrema() == empty
+
+
+def test_blank_number_counts_as_no_number():
+    for blank in (" ", "\n", " \t "):
+        for size in SIZES:
+            img = draw_card(Card(headline="Headline", subline="Proof.", source="Lab", number=blank), size)
+            assert img.size == SIZES[size]
