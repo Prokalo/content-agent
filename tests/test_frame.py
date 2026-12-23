@@ -53,3 +53,11 @@ def test_frame_uses_only_the_prokalo_palette():
     for old in ("#5364FF", "#718CFF", "#4147E8", "#080A10", "83, 100, 255", "83,100,255"):
         assert old not in html
     assert "#00BFA5 0%, #36F5A2 50%, #C4FF70 100%" in html and "--text-primary: #F3F5F2" in html
+
+
+def test_logo_is_the_palette_mark():
+    import base64
+    uri = frame.logo_uri()
+    svg = base64.b64decode(uri.split(",", 1)[1]).decode()
+    assert "#00BFA5" in svg and "#36F5A2" in svg and "#C4FF70" in svg
+    assert "#00A7FF" not in svg and "#8B35FF" not in svg

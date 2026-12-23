@@ -86,7 +86,7 @@
     }
   },
   "watermark": {
-    "logo_svg_path": "./assets/prokalo-mark.svg",
+    "logo_svg_path": "./assets/prokalo-mark-palette.svg",
     "logo_position": "top-left",
     "logo_height_px": 28,
     "badge_position": "top-right",
