@@ -81,14 +81,14 @@ def run_daily(settings: Settings, store: Store, writer: Writer | None = None,
         post = writer.generate(xp.XPost, [xp.validate], brief, xp.INSTRUCTIONS)
         posts.append(("x", xp.assemble(post), {"attach_image": False, "fields": post.model_dump()}, None))
     if "instagram" in platforms:
-        post = writer.generate(ig.InstagramPost, [ig.validate], brief, ig.INSTRUCTIONS)
+        post = writer.generate(ig.InstagramPost, [ig.validate], brief, ig.instructions(settings.image_style))
         gen = images or from_settings(settings)
-        png = gen.generate(ig.image_prompt(post))
+        png = gen.generate(ig.image_prompt(post, settings.image_style))
         html = frame.build_html("instagram", category=post.category, sequence=seq, headline=post.headline,
                                 image_data_uri=data_uri(png))
         posts.append(("instagram", ig.assemble(post, story.source),
                       {"headline": post.headline, "subline": post.what_it_is, "attach_image": True,
-                       "mock_image": bool(getattr(gen, "is_mock", False)), "fields": post.model_dump()},
+                       "mock_image": bool(getattr(gen, "is_mock", False)), "image_style": settings.image_style, "fields": post.model_dump()},
                       render_frame(html, "instagram", settings.media_dir, render)))
 
     angle = next((e.get("subline", "") for _, _, e, _ in posts if e.get("subline")), "")

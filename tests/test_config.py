@@ -16,3 +16,13 @@ def test_bad_publish_mode(monkeypatch):
     monkeypatch.setenv("PUBLISH_MODE", "whenever")
     with pytest.raises(ValueError):
         load_settings()
+
+
+def test_image_style_setting(monkeypatch):
+    import pytest
+    from content_agent.config import load_settings
+    monkeypatch.setenv("IMAGE_STYLE", "Object")
+    assert load_settings().image_style == "object"
+    monkeypatch.setenv("IMAGE_STYLE", "cartoon")
+    with pytest.raises(ValueError):
+        load_settings()

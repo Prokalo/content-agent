@@ -98,6 +98,7 @@
   },
   "prompts": {
     "instagram_style_prefix": "Minimalist high-contrast 3D editorial render on a deep obsidian #080C0B void background, sleek architectural geometry and subtle translucent glass surfaces, dramatic rim lighting in teal (#00BFA5) and emerald green (#36F5A2) with a touch of lime (#C4FF70) and soft ivory white (#F3F5F2), ultra-clean studio composition inspired by Linear and Vercel, centered focal subject with generous negative space at top and bottom for framing, 8k octane render, sharp focus, zero text, zero letters, zero logos, zero watermarks.",
+    "instagram_style_prefix_object": "Premium 3D product shot of one instantly recognizable real-world object that stands for the idea (for example a phone, a robot, a chip, a laptop or a server), large and centered on a deep obsidian #080C0B background, glossy materials with crisp reflections, dramatic rim lighting in teal (#00BFA5) and emerald green (#36F5A2) with a lime (#C4FF70) accent glow and soft ivory (#F3F5F2) highlights, high contrast, empty space in the bottom third for a headline, sharp focus, zero text, zero letters, zero logos, zero brand marks, zero watermarks.",
     "instagram_negative_prompt": "text, typography, letters, numbers, watermark, logo, signature, bright white background, cluttered, cartoonish, low contrast, blurry, stock photo look"
   },
   "guardrails": {

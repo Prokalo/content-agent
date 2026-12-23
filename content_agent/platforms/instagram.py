@@ -56,11 +56,19 @@ def validate(post: InstagramPost) -> list[str]:
     return p
 
 
-def image_prompt(post: InstagramPost) -> str:
+STYLES = {"abstract": "instagram_style_prefix", "object": "instagram_style_prefix_object"}
+
+
+def image_prompt(post: InstagramPost, style: str = "abstract") -> str:
     """Locked style prefix + subject + things to avoid. The Images API has no negative
-    prompt parameter, so the negatives go at the end of the prompt."""
+    prompt parameter, so the negatives go at the end of the prompt.
+
+    style "abstract": sleek abstract 3D render (the original spec).
+    style "object": one recognizable real object, like a phone, robot or chip."""
+    if style not in STYLES:
+        raise ValueError(f"unknown image style {style!r}; use one of {sorted(STYLES)}")
     pr = tokens()["prompts"]
-    return f"{pr['instagram_style_prefix']}\n\nSubject: {clean(post.image_subject)}\n\nAvoid: {pr['instagram_negative_prompt']}."
+    return f"{pr[STYLES[style]]}\n\nSubject: {clean(post.image_subject)}\n\nAvoid: {pr['instagram_negative_prompt']}."
 
 
 def assemble(post: InstagramPost, source_name: str = "") -> str:
@@ -72,10 +80,20 @@ def assemble(post: InstagramPost, source_name: str = "") -> str:
     return "\n".join(lines)
 
 
-INSTRUCTIONS = (
-    "Fill the Instagram fields for builders scrolling fast. headline: 3 to 6 plain, strong words set big on "
-    "the picture. what_it_is: what the thing is, 1 or 2 sentences. how_to_implement: 3 or 4 short steps "
-    "someone can try this week. image_subject: one striking object or scene that stands for the idea, "
-    "described visually (materials, shape, light); the picture has no words, letters, logos, screens or UI. "
-    "No hashtags, emoji, links, or em or en dashes."
-)
+SUBJECT_HINT = {
+    "abstract": "image_subject: one striking object or scene that stands for the idea, described visually (materials, shape, light)",
+    "object": "image_subject: one recognizable real-world object that stands for the idea, like a phone, a robot, a chip or a "
+              "server, described visually (materials, shape, light)",
+}
+
+
+def instructions(style: str = "abstract") -> str:
+    return (
+        "Fill the Instagram fields for builders scrolling fast. headline: 3 to 6 plain, strong words set big on "
+        "the picture. what_it_is: what the thing is, 1 or 2 sentences. how_to_implement: 3 or 4 short steps "
+        f"someone can try this week. {SUBJECT_HINT[style]}; the picture has no words, letters, logos, screens or UI. "
+        "No hashtags, emoji, links, or em or en dashes."
+    )
+
+
+INSTRUCTIONS = instructions("abstract")

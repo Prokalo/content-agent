@@ -1,0 +1,38 @@
+name: image-style-test
+# Paid, one-off: 6 OpenAI pictures (3 stories x 2 styles), framed, saved to the
+# results/image-style-test branch. It runs only when a commit is pushed to the
+# run/image-style-test branch, and needs the OPENAI_API_KEY repository secret.
+on:
+  push:
+    branches: [run/image-style-test]
+permissions:
+  contents: write
+concurrency:
+  group: image-style-test
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Generate and frame 6 pictures
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python scripts/image_style_test.py out
+      - name: Save results to the results/image-style-test branch
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd out
+          git init -q -b results/image-style-test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Image style test: 6 framed pictures"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${REPO}.git" results/image-style-test
