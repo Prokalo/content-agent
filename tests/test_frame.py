@@ -43,8 +43,8 @@ def test_renders_png_at_exact_size(tmp_path):
 
 def test_every_bundled_font_has_its_license():
     fonts = sorted(p.name for p in frame.FONT_DIR.iterdir() if p.suffix in (".ttf", ".otf"))
-    assert fonts == ["IBMPlexMono-Medium.ttf", "IBMPlexMono-Regular.ttf", "Syne-Variable.ttf"]
-    for lic in ("LICENSE-Syne.txt", "LICENSE-IBMPlexMono.txt"):
+    assert fonts == ["Caveat-Variable.ttf", "IBMPlexMono-Medium.ttf", "IBMPlexMono-Regular.ttf", "Syne-Variable.ttf"]
+    for lic in ("LICENSE-Syne.txt", "LICENSE-IBMPlexMono.txt", "LICENSE-Caveat.txt"):
         assert "SIL OPEN FONT LICENSE" in (frame.FONT_DIR / lic).read_text()
 
 
@@ -68,3 +68,28 @@ def test_instagram_has_bigger_headline_and_logo():
     li = frame.build_html("linkedin", category="agents", sequence=1, diagram_title="t", diagram_svg="<svg/>")
     assert "font-size: 88px" in ig and "height: 44px" in ig
     assert "height: 28px" in li and "height: 44px" not in li
+
+
+def test_source_html_typed_fallback_escapes_and_circles():
+    html = frame.build_source_html("instagram", note="limits live on the device,\nnot in the prompt.",
+                                   source_line="anthropic.com · Dec 16, 2026", title="A <title>",
+                                   quote="with safety limits set for each device & more", circle="safety limits")
+    assert '<mark>with <span class="circled">safety limits</span> set for each device &amp; more</mark>' in html
+    assert "A &lt;title&gt;" in html and "data:font/ttf;base64," in html and "Elias Arellano Campos" in html
+    assert html.count('<span>limits live on the device,</span>') == 1 and "<span>not in the prompt.</span>" in html and "width: 1080px" in html
+
+
+def test_source_html_with_screenshots(tmp_path):
+    from PIL import Image
+    top, quote = tmp_path / "t.png", tmp_path / "q.png"
+    Image.new("RGB", (10, 10)).save(top); Image.new("RGB", (10, 10)).save(quote)
+    html = frame.build_source_html("linkedin", note="n", source_line="s", top_png=top, quote_png=quote)
+    assert html.count("data:image/png;base64,") == 2 and 'class="typed"' not in html and "height: 1200px" in html
+
+
+@needs_chromium
+def test_source_png_renders(tmp_path):
+    html = frame.build_source_html("instagram", note="the limits live on the device", source_line="example.com",
+                                   title="Title", quote="A quote to highlight.", circle="quote to")
+    im = Image.open(frame.render_png(html, "instagram", tmp_path / "s.png"))
+    assert im.size == (1080, 1350)

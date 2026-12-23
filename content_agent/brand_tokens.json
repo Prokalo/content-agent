@@ -66,6 +66,10 @@
       "diagram_edge_px": 22,
       "badge_px": 16,
       "footer_px": 14
+    },
+    "handwriting": {
+      "family": "Caveat, cursive",
+      "weight": 700
     }
   },
   "layout": {
@@ -111,5 +115,26 @@
       "Imagine a world",
       "Here's why"
     ]
+  },
+  "source_frame": {
+    "paper": "#FAF9F5",
+    "rule": "#E3E0D8",
+    "ink": "#008C7A",
+    "text": "#141413",
+    "muted": "#7A827E",
+    "highlight": "rgba(196, 255, 112, 0.85)",
+    "author": "Elias Arellano Campos",
+    "instagram": {
+      "top_px": 640,
+      "note_px": 66,
+      "side_px": 48,
+      "typed_px": 52
+    },
+    "linkedin": {
+      "top_px": 430,
+      "note_px": 62,
+      "side_px": 52,
+      "typed_px": 48
+    }
   }
 }
