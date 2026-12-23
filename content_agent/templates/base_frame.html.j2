@@ -1,0 +1,252 @@
+{#- BaseFrame: the shared visual shell for Instagram and LinkedIn (Elias's template).
+    Change from the original: fonts come from files bundled in content_agent/fonts
+    (embedded as data URIs by frame.py) instead of Google Fonts, so rendering works
+    offline and on the server. -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    @font-face { font-family: "Syne"; src: url("{{ fonts.syne }}") format("truetype"); font-weight: 400 800; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("{{ fonts.plex_regular }}") format("truetype"); font-weight: 400; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("{{ fonts.plex_medium }}") format("truetype"); font-weight: 500; }
+
+    :root {
+      --canvas: {{ tokens.colors.canvas }};
+      --surface: {{ tokens.colors.surface }};
+      --border: {{ tokens.colors.border }};
+      --text-primary: {{ tokens.colors.text_primary }};
+      --text-secondary: {{ tokens.colors.text_secondary }};
+      --text-muted: {{ tokens.colors.text_muted }};
+      --accent: {{ tokens.colors.accent.primary }};
+      --accent-light: {{ tokens.colors.accent.light }};
+      --accent-glow: {{ tokens.colors.accent.glow }};
+
+      --font-wordmark: {{ tokens.typography.wordmark.family }};
+      --font-display: {{ tokens.typography.display.family }};
+      --font-mono: {{ tokens.typography.mono.family }};
+
+      --width: {{ layout.width_px }}px;
+      --height: {{ layout.height_px }}px;
+      --pad: {{ layout.padding_px }}px;
+      --radius: {{ layout.border_radius_px }}px;
+      --rule-h: {{ tokens.watermark.bottom_accent_rule_px }}px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: var(--width);
+      height: var(--height);
+      background: var(--canvas);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: var(--pad);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--canvas);
+    }
+
+    /* Subtle inner structural border */
+    .frame::before {
+      content: "";
+      position: absolute;
+      inset: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Top watermark bar */
+    .header {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark img {
+      height: {{ tokens.watermark.logo_height_px }}px;
+      width: auto;
+      display: block;
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-wordmark);
+      font-size: 16px;
+      letter-spacing: {{ tokens.typography.wordmark.letter_spacing }};
+      color: var(--text-primary);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: {{ tokens.typography.sizes.badge_px }}px;
+      font-weight: 500;
+      color: var(--accent-light);
+      background: rgba(83, 100, 255, 0.1);
+      border: 1px solid rgba(83, 100, 255, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.08em;
+    }
+
+    /* === INSTAGRAM LAYOUT === */
+    .instagram .bg-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .instagram .scrim {
+      position: absolute;
+      inset: 0;
+      background: {{ tokens.layout.instagram.scrim_gradient }};
+      z-index: 2;
+    }
+
+    .instagram .ig-content {
+      position: relative;
+      z-index: 10;
+      margin-top: auto;
+      padding-bottom: 28px;
+    }
+
+    .instagram .headline {
+      font-family: var(--font-display);
+      font-size: {{ tokens.typography.sizes.instagram_headline_px }}px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      max-width: 92%;
+    }
+
+    /* === LINKEDIN LAYOUT === */
+    .linkedin .li-content {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 28px;
+      margin: 28px 0;
+    }
+
+    .linkedin .diagram-title {
+      font-family: var(--font-display);
+      font-size: {{ tokens.typography.sizes.linkedin_title_px }}px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+    }
+
+    .linkedin .diagram-stage {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 60px var(--accent-glow);
+    }
+
+    .linkedin .diagram-stage svg {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+    }
+
+    /* Bottom watermark footer */
+    .footer {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: {{ tokens.typography.sizes.footer_px }}px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .accent-rule {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--rule-h);
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent-light) 100%);
+      z-index: 25;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame {{ platform }}">
+    {% if platform == "instagram" %}
+      <img class="bg-art" src="{{ image_data_uri }}" alt="" />
+      <div class="scrim"></div>
+    {% endif %}
+
+    <header class="header">
+      <div class="brand-mark">
+        {% if logo_data_uri %}
+          <img src="{{ logo_data_uri }}" alt="{{ tokens.brand.name }}" />
+        {% else %}
+          <span class="brand-wordmark">{{ tokens.brand.name }}</span>
+        {% endif %}
+      </div>
+      <div class="badge">{{ badge_text }}</div>
+    </header>
+
+    {% if platform == "instagram" %}
+      <main class="ig-content">
+        <h1 class="headline">{{ headline }}</h1>
+      </main>
+    {% elif platform == "linkedin" %}
+      <main class="li-content">
+        <h1 class="diagram-title">{{ diagram_title }}</h1>
+        <div class="diagram-stage">
+          {{ diagram_svg | safe }}
+        </div>
+      </main>
+    {% endif %}
+
+    <footer class="footer">
+      <span>{{ tokens.watermark.footer_left }}</span>
+      <span>{{ tokens.watermark.footer_right }}</span>
+    </footer>
+
+    <div class="accent-rule"></div>
+  </div>
+</body>
+</html>
