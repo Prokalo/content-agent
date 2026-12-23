@@ -37,7 +37,8 @@ def data_uri(path: Path, mime: str | None = None) -> str:
 def _fonts() -> dict[str, str]:
     return {"syne": data_uri(FONT_DIR / "Syne-Variable.ttf", "font/ttf"),
             "plex_regular": data_uri(FONT_DIR / "IBMPlexMono-Regular.ttf", "font/ttf"),
-            "plex_medium": data_uri(FONT_DIR / "IBMPlexMono-Medium.ttf", "font/ttf")}
+            "plex_medium": data_uri(FONT_DIR / "IBMPlexMono-Medium.ttf", "font/ttf"),
+            "caveat": data_uri(FONT_DIR / "Caveat-Variable.ttf", "font/ttf")}
 
 
 @lru_cache(maxsize=1)
@@ -95,3 +96,31 @@ def chromium_available() -> bool:
             return Path(pw.chromium.executable_path).exists()
     except Exception:
         return False
+
+
+def quote_markup(quote: str, circle: str = "") -> str:
+    """The quote as HTML for the typed fallback: highlighted, with the circle phrase circled
+    when it falls inside the quote. Everything is escaped first."""
+    from markupsafe import escape
+    q = str(escape(quote.strip()))
+    c = str(escape(circle.strip())) if circle else ""
+    if c and c.lower() in q.lower():
+        i = q.lower().index(c.lower())
+        q = q[:i] + '<span class="circled">' + q[i:i + len(c)] + "</span>" + q[i + len(c):]
+    return f"<mark>{q}</mark>"
+
+
+def build_source_html(platform: str, *, note: str, source_line: str, top_png: Path | None = None,
+                      quote_png: Path | None = None, title: str = "", quote: str = "", circle: str = "") -> str:
+    """The marked-up source picture. With screenshots it shows the real page; without them
+    (the page couldn't be captured) it sets the quote in type with the same markup."""
+    if platform not in PLATFORMS:
+        raise ValueError(f"unknown platform {platform!r}")
+    t = tokens()
+    sf = t["source_frame"]
+    lines = [ln.strip() for ln in note.splitlines() if ln.strip()] or [note.strip()]
+    return _env().get_template("source_frame.html.j2").render(
+        tokens=t, sf=sf, size=sf[platform], layout=t["layout"][platform], platform=platform, fonts=_fonts(),
+        logo_data_uri=logo_uri(), top_uri=data_uri(top_png, "image/png") if top_png else "",
+        quote_uri=data_uri(quote_png, "image/png") if quote_png else "", title=title,
+        quote_html=quote_markup(quote, circle), note_lines=lines, source_line=source_line)
