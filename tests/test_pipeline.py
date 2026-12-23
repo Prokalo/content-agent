@@ -45,3 +45,12 @@ def test_run_daily_skips_seen(tmp_path):
         assert "no new stories" in str(e)
     else:
         raise AssertionError("expected RuntimeError")
+
+
+def test_run_daily_only_due_platforms(tmp_path):
+    settings = Settings(data_dir=tmp_path)
+    store = Store(settings.db_path)
+    stories = [Story("T", "https://example.com/b", "Lab", "s", None, 1.0)]
+    batch_id = run_daily(settings, store, writer=FakeWriter(), stories=stories,
+                         article_fetcher=lambda u: "text", platforms=["x"])
+    assert [p["platform"] for p in store.posts_for_batch(batch_id)] == ["x"]

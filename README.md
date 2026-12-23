@@ -1,9 +1,9 @@
 # Content Agent
 
-A daily AI content agent. Every weekday at 6:45 AM Central it reads AI lab blogs and newsletters, picks one story, and drafts three posts: LinkedIn, X and Instagram (with a generated image). At 7 AM you open the approval page on your phone, edit if you like, and tap **Approve** or **Skip** on each post. Approved posts are published to that platform by the agent. Nothing is ever published without your approval.
+A daily AI content agent. Every weekday at 6:45 AM Central it reads AI lab blogs and newsletters, picks one story, and drafts a post for each platform scheduled that day: LinkedIn, X and Instagram (with a generated image). At 7 AM you open the approval page on your phone, edit if you like, and tap **Approve** or **Skip** on each post. Approved posts are published to that platform by the agent. Nothing is ever published without your approval.
 
 ```
-sources ──> pick story ──> write 3 drafts ──> image ──> approval page ──Approve──> LinkedIn / X / Instagram
+sources ──> pick story ──> write drafts ───> image ──> approval page ──Approve──> LinkedIn / X / Instagram
  (RSS)      (Claude)        (Claude)         (Pillow)   (your phone)               (official APIs)
 ```
 
@@ -18,7 +18,19 @@ sources ──> pick story ──> write 3 drafts ──> image ──> approval
 | Publishers | `content_agent/publishers/` | LinkedIn Posts API, X API v2, Instagram API with Instagram Login. |
 | Scheduler | `content_agent/scheduler.py` | Morning drafts, publishing approved posts, weekly Instagram token refresh. |
 
-**Safety switches.** `DRY_RUN=true` (the default) logs what would be posted and calls no social API. `PUBLISH_MODE=immediate` publishes the moment you approve; `PUBLISH_MODE=slots` holds each approved post until its slot (`SLOT_LINKEDIN=16:00`, `SLOT_X=09:00`, `SLOT_INSTAGRAM=18:00`, Central time).
+**Schedule.** Each platform has its own days and times (Central time), and the 6:45 AM run drafts only the platforms due that day:
+
+| Day | X | LinkedIn | Instagram |
+| --- | --- | --- | --- |
+| Mon | 9 AM | | |
+| Tue | 9 AM | 4 PM | 7 PM |
+| Wed | 9 AM | 4 PM | |
+| Thu | 9 AM | 4 PM | 9 AM |
+| Fri | 9 AM | | |
+
+That's 5 X, 3 LinkedIn and 2 Instagram posts a week; weekends are off. Change it with `SCHEDULE_X`, `SCHEDULE_LINKEDIN` and `SCHEDULE_INSTAGRAM` (for example `tue@19:00,thu@09:00`; leave one empty to turn that platform off).
+
+**Safety switches.** `DRY_RUN=true` (the default) logs what would be posted and calls no social API. `PUBLISH_MODE=slots` (the default) holds each approved post until its time that day; if you approve after the time has passed, it goes out right away. `PUBLISH_MODE=immediate` publishes the moment you approve.
 
 ## Monthly cost (estimates, Dec 2026 prices)
 
@@ -26,9 +38,9 @@ sources ──> pick story ──> write 3 drafts ──> image ──> approval
 | --- | --- | --- |
 | Hosting on Railway (Hobby) | $5 a month, includes $5 of usage; a 1 GB volume adds about $0.15 | [Railway pricing](https://docs.railway.com/pricing/plans) |
 | Claude API (Claude Opus 5.6, 2 calls per weekday) | About $5 a month (roughly 25K input and 5K output tokens a day at $4 / $20 per million) | Claude API pricing |
-| X API (pay per use) | About $1 to $2 a month: $0.015 per post, $0.20 if a post contains a link, so drafts keep links off X | [X API pricing](https://docs.x.com/x-api/getting-started/pricing) |
+| X API (pay per use) | Under $1 a month for 5 posts a week: $0.015 per post (about $0.05 a week for 2-part threads), $0.20 if a post contains a link, so drafts keep links off X | [X API pricing](https://docs.x.com/x-api/getting-started/pricing) |
 | LinkedIn, Instagram, Telegram | Free | |
-| **Total** | **About $11 to $13 a month** | |
+| **Total** | **About $10 to $11 a month** | |
 
 Claude Opus 5.6 requires 30-day data retention on your Anthropic account. To spend less, set `CLAUDE_MODEL=claude-sonnet-5-6`.
 
@@ -100,15 +112,16 @@ Any host that runs a Docker container with a persistent disk works the same way 
 
 ### 8. Go live
 
-1. Leave `DRY_RUN=true` for a few mornings and approve posts to check the flow.
+1. Leave `DRY_RUN=true` for a few mornings and approve posts to check the flow. To try a platform on a day it isn't scheduled, run `python -m content_agent draft --platforms linkedin,x,instagram`.
 2. When ready, set `DRY_RUN=false`, approve one post per platform, and check each one on the platform.
 3. From then on, approved posts publish for real.
 
 ## Commands
 
 ```bash
-python -m content_agent check                    # what each platform still needs
-python -m content_agent draft                    # run the morning job now
+python -m content_agent check                    # schedule and what each platform still needs
+python -m content_agent draft                    # run the morning job now (platforms due today)
+python -m content_agent draft --platforms x      # draft specific platforms
 python -m content_agent publish-due              # publish approved posts whose time has come
 python -m content_agent linkedin-whoami          # print your LinkedIn author URN
 python -m content_agent refresh-instagram-token  # extend the Instagram token by 60 days

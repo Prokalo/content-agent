@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from .config import Settings
+from .config import PLATFORMS, Settings
 from .db import Store
 from .images import render_card
 from .notify import send_morning_ping
@@ -17,8 +17,11 @@ HANDLE = "Elias Arellano  |  AI engineering"
 
 
 def run_daily(settings: Settings, store: Store, writer: Writer | None = None,
-              stories=None, article_fetcher=fetch_article_text) -> int:
-    """Create today's batch of drafts and return its id."""
+              stories=None, article_fetcher=fetch_article_text,
+              platforms: list[str] | tuple[str, ...] = PLATFORMS) -> int:
+    """Create today's batch of drafts for the given platforms and return its id."""
+    if not platforms:
+        raise ValueError("no platforms to draft for")
     writer = writer or Writer(model=settings.claude_model)
     candidates = stories if stories is not None else collect()
     fresh = [s for s in candidates if not store.seen(s.url)][:25]
@@ -32,13 +35,17 @@ def run_daily(settings: Settings, store: Store, writer: Writer | None = None,
     image = render_card(draft.image_headline, draft.image_subline, story.source, HANDLE, settings.media_dir)
 
     batch_id = store.create_batch(story.title, story.url, story.source, draft.angle)
-    store.add_post(batch_id, "linkedin", draft.linkedin)
-    store.add_post(batch_id, "x", "\n\n---\n\n".join(draft.x_posts), {"thread": draft.x_posts})
-    store.add_post(batch_id, "instagram", draft.instagram_caption,
-                   {"headline": draft.image_headline, "subline": draft.image_subline}, image_path=image.name)
+    if "linkedin" in platforms:
+        store.add_post(batch_id, "linkedin", draft.linkedin)
+    if "x" in platforms:
+        store.add_post(batch_id, "x", "\n\n---\n\n".join(draft.x_posts), {"thread": draft.x_posts})
+    if "instagram" in platforms:
+        store.add_post(batch_id, "instagram", draft.instagram_caption,
+                       {"headline": draft.image_headline, "subline": draft.image_subline}, image_path=image.name)
     store.mark_seen(story.url)
 
-    send_morning_ping(settings, f"Today's 3 drafts are ready: {story.title}\n{settings.public_base_url}/")
+    names = ", ".join({"linkedin": "LinkedIn", "x": "X", "instagram": "Instagram"}[p] for p in platforms)
+    send_morning_ping(settings, f"Today's drafts ({names}) are ready: {story.title}\n{settings.public_base_url}/")
     return batch_id
 
 

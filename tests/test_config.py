@@ -8,7 +8,7 @@ def test_defaults_are_safe(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     s = load_settings()
     assert s.dry_run is True
-    assert s.publish_mode == "immediate"
+    assert s.publish_mode == "slots"
     assert s.missing_for("x") == ["X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"]
 
 

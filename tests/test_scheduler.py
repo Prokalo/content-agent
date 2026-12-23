@@ -24,3 +24,16 @@ def test_cli_check(capsys, monkeypatch):
     monkeypatch.setenv("DRY_RUN", "true")
     assert main(["check"]) == 0
     assert "linkedin" in capsys.readouterr().out
+
+
+def test_daily_job_skips_weekend(tmp_path, monkeypatch):
+    import content_agent.scheduler as sch
+    calls = []
+    monkeypatch.setattr(sch, "run_daily", lambda *a, **k: calls.append(k["platforms"]) or 1)
+    monkeypatch.setattr(sch, "due_platforms", lambda schedule, day: [])
+    s = Settings(data_dir=tmp_path)
+    sch._safe_daily(s, Store(s.db_path))
+    assert calls == []
+    monkeypatch.setattr(sch, "due_platforms", lambda schedule, day: ["x"])
+    sch._safe_daily(s, Store(s.db_path))
+    assert calls == [["x"]]
