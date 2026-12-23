@@ -1,0 +1,84 @@
+from types import SimpleNamespace
+
+import pytest
+
+from content_agent.sources import Story
+from content_agent.writer import DailyDraft, DraftError, Pick, Writer, validate_draft
+
+
+def good_draft(**over):
+    base = dict(
+        angle="The harness matters as much as the model.",
+        linkedin="Same weights, different harness.\n\nhttps://example.com/a",
+        x_posts=["Same model weights scored 63.0% and 71.6% on one benchmark. The difference was the harness."],
+        instagram_caption="The harness matters. #AIAgents #LLM #AIEngineering",
+        image_headline="Same model. Better harness.",
+        image_subline="63.0% to 71.6% on Terminal-Bench with identical weights",
+    )
+    base.update(over)
+    return DailyDraft(**base)
+
+
+def test_validate_catches_long_x_and_urls_and_dashes():
+    d = good_draft(x_posts=["x" * 300, "see https://a.b"], instagram_caption="a \u2014 b")
+    problems = validate_draft(d)
+    assert any("300 characters" in p for p in problems)
+    assert any("contains a URL" in p for p in problems)
+    assert any("dash" in p for p in problems)
+    assert validate_draft(good_draft()) == []
+
+
+class FakeMessages:
+    def __init__(self, outputs):
+        self.outputs = list(outputs)
+        self.calls = []
+
+    def parse(self, **kwargs):
+        self.calls.append(kwargs)
+        out = self.outputs.pop(0)
+        return SimpleNamespace(stop_reason=out[0], parsed_output=out[1], content=[{"type": "text", "text": "{}"}])
+
+
+def fake_client(outputs):
+    msgs = FakeMessages(outputs)
+    return SimpleNamespace(beta=SimpleNamespace(messages=msgs)), msgs
+
+
+STORY = Story("T", "https://example.com/a", "Lab", "summary", None, 1.0)
+
+
+def test_pick_and_retry_on_bad_draft():
+    client, msgs = fake_client([
+        ("end_turn", Pick(story_index=0, reason="fits")),
+        ("end_turn", good_draft(x_posts=["y" * 400])),
+        ("end_turn", good_draft()),
+    ])
+    w = Writer(client=client)
+    story, reason = w.pick([STORY])
+    assert story is STORY and reason == "fits"
+    draft = w.write(STORY, "article")
+    assert draft.x_posts[0].startswith("Same model")
+    retry_messages = msgs.calls[2]["messages"]
+    assert retry_messages[-1]["role"] == "user" and "Fix these problems" in retry_messages[-1]["content"]
+    assert msgs.calls[1]["fallbacks"] == "default"
+
+
+def test_refusal_raises():
+    client, _ = fake_client([("refusal", None)])
+    with pytest.raises(DraftError):
+        Writer(client=client).pick([STORY])
+
+
+def test_pick_out_of_range():
+    client, _ = fake_client([("end_turn", Pick(story_index=5, reason="x"))])
+    with pytest.raises(DraftError):
+        Writer(client=client).pick([STORY])
+
+
+def test_schema_enforcement_failure_is_resent():
+    client, msgs = fake_client([
+        ("schema_enforcement_failed", None),
+        ("end_turn", Pick(story_index=0, reason="ok")),
+    ])
+    story, _ = Writer(client=client).pick([STORY])
+    assert story is STORY and len(msgs.calls) == 2
