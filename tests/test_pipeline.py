@@ -17,7 +17,8 @@ class FakeWriter:
         return DailyDraft(
             angle="a", linkedin="LinkedIn body\n\nhttps://example.com/a",
             x_posts=["first part", "second part"], instagram_caption="caption #a #b #c",
-            image_headline="Same model. Better harness.", image_subline="63.0% to 71.6% with identical weights",
+            image_kicker="Agent harnesses", image_number="+8.6 pts",
+        image_headline="Same model. Better harness.", image_subline="63.0% to 71.6% with identical weights",
         )
 
 
@@ -31,11 +32,14 @@ def test_run_daily_creates_three_drafts(tmp_path):
     assert x_thread(posts["x"]) == ["first part", "second part"]
     img = Image.open(settings.media_dir / posts["instagram"]["image_path"])
     assert img.format == "JPEG" and img.size == (1080, 1350)
+    wide = Image.open(settings.media_dir / posts["linkedin"]["image_path"])
+    assert wide.format == "JPEG" and wide.size == (1200, 675)
     assert store.seen("https://example.com/a")
     import json
     picks = {pl: json.loads(p["extra"])["attach_image"] for pl, p in posts.items()}
     assert picks == {"linkedin": True, "x": False, "instagram": True}
-    assert posts["linkedin"]["image_path"] == posts["instagram"]["image_path"]
+    # LinkedIn and X share the wide card; Instagram gets the portrait one.
+    assert posts["linkedin"]["image_path"] == posts["x"]["image_path"] != posts["instagram"]["image_path"]
 
 
 def test_run_daily_skips_seen(tmp_path):

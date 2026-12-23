@@ -12,6 +12,7 @@ def good_draft(**over):
         linkedin="Same weights, different harness.\n\nhttps://example.com/a",
         x_posts=["Same model weights scored 63.0% and 71.6% on one benchmark. The difference was the harness."],
         instagram_caption="The harness matters. #AIAgents #LLM #AIEngineering",
+        image_kicker="Agent harnesses", image_number="+8.6 pts",
         image_headline="Same model. Better harness.",
         image_subline="63.0% to 71.6% on Terminal-Bench with identical weights",
     )
@@ -26,6 +27,13 @@ def test_validate_catches_long_x_and_urls_and_dashes():
     assert any("contains a URL" in p for p in problems)
     assert any("dash" in p for p in problems)
     assert validate_draft(good_draft()) == []
+
+
+def test_validate_checks_card_text_lengths():
+    d = good_draft(image_kicker="k" * 30, image_number="1" * 20, image_headline="h" * 60)
+    problems = " ".join(validate_draft(d))
+    assert "image_kicker" in problems and "image_number" in problems and "image_headline" in problems
+    assert validate_draft(good_draft(image_number="")) == []
 
 
 class FakeMessages:

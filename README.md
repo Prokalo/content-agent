@@ -13,7 +13,7 @@ sources ──> pick story ──> write drafts ───> image ──> approva
 | --- | --- | --- |
 | Sources | `content_agent/sources.py` | Anthropic, OpenAI, Google DeepMind, Hugging Face, Simon Willison, Latent Space, Import AI, Interconnects, MarkTechPost. Last 72 hours, duplicates removed, stories already used are skipped. |
 | Drafting | `content_agent/writer.py`, `content_agent/voice.md` | Claude picks the story, reads the full article and writes the three posts as validated JSON. Edit `voice.md` to change tone and rules. |
-| Image | `content_agent/images.py` | 1080x1350 JPEG card (Instagram's API only accepts JPEG), used on Instagram, LinkedIn by default, and X when you tick it. |
+| Image | `content_agent/images.py`, `content_agent/fonts/` | The signature picture card in two sizes: 1080x1350 for Instagram and 1200x675 for LinkedIn and X. JPEG, since Instagram's API only accepts JPEG. |
 | Approval page | `content_agent/web.py` | Password-protected page: edit, include or leave out the picture, Approve, Skip. Shows a 280-character counter for X. |
 | Publishers | `content_agent/publishers/` | LinkedIn Posts API, X API v2, Instagram API with Instagram Login. |
 | Scheduler | `content_agent/scheduler.py` | Morning drafts, publishing approved posts, weekly Instagram token refresh. |
@@ -30,7 +30,9 @@ sources ──> pick story ──> write drafts ───> image ──> approva
 
 That's 5 X, 3 LinkedIn and 2 Instagram posts a week; weekends are off. Change it with `SCHEDULE_X`, `SCHEDULE_LINKEDIN` and `SCHEDULE_INSTAGRAM` (for example `tue@19:00,thu@09:00`; leave one empty to turn that platform off).
 
-**Pictures.** Each run renders one picture card (a 1080x1350 JPEG with the headline and the key fact), and no video is made anywhere.
+**Pictures.** Each run renders one picture card in two sizes, and no video is made anywhere. Every card looks the same so people recognise it before reading: the prokalo.ai colors (near-black green `#080C0B`, ivory `#F3F5F2`, and the teal `#00BFA5` to emerald `#36F5A2` to lime `#C4FF70` gradient), a thin gradient frame with corner ticks, a topic label and issue number (`// AGENT HARNESSES`, `N.014`), one big number, a short headline, one line of proof, and the name and source at the bottom. Claude writes the label, number, headline and proof line with the posts; a story with no clear number gets a larger headline instead.
+
+The fonts ship in `content_agent/fonts/` under the SIL Open Font License (license files alongside): Inter Display and Inter for the number, headline and text, Liberation Mono for the labels.
 
 | Platform | Picture | Why |
 | --- | --- | --- |

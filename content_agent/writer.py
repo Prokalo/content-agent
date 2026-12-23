@@ -36,8 +36,11 @@ class DailyDraft(BaseModel):
     linkedin: str = Field(description="LinkedIn post, 120 to 220 words, ending with the source URL on its own line")
     x_posts: list[str] = Field(description="One X post, or a thread of 2 to 4 posts; each at most 270 characters; no URLs")
     instagram_caption: str = Field(description="Instagram caption, 60 to 120 words, 3 hashtags at the end, no URLs")
-    image_headline: str = Field(description="Text for the Instagram image: at most 60 characters")
-    image_subline: str = Field(description="Supporting line for the image: at most 110 characters, a concrete fact")
+    image_kicker: str = Field(description="Topic label for the picture card, 1 to 3 words, at most 24 characters, e.g. Agent harnesses")
+    image_number: str = Field(description="The one figure the card is built around, at most 12 characters, e.g. +8.6 pts or 11 → 2 min; "
+                                          "copied from the story; empty string if the story has no clear number")
+    image_headline: str = Field(description="Headline for the picture card: at most 50 characters, one point, plain words")
+    image_subline: str = Field(description="Proof line for the picture card: at most 110 characters, a concrete fact from the story")
 
 
 class DraftError(RuntimeError):
@@ -72,8 +75,12 @@ def validate_draft(d: DailyDraft) -> list[str]:
             problems.append(f"X post {i} is {len(p)} characters; the limit is {X_LIMIT}")
         if "http://" in p or "https://" in p:
             problems.append(f"X post {i} contains a URL; remove it (links cost more on the X API)")
-    if len(d.image_headline) > 60:
-        problems.append("image_headline is longer than 60 characters")
+    if len(d.image_kicker) > 24:
+        problems.append("image_kicker is longer than 24 characters")
+    if len(d.image_number) > 12:
+        problems.append("image_number is longer than 12 characters")
+    if len(d.image_headline) > 50:
+        problems.append("image_headline is longer than 50 characters")
     if len(d.image_subline) > 110:
         problems.append("image_subline is longer than 110 characters")
     if "https://" in d.instagram_caption or "http://" in d.instagram_caption:
