@@ -50,3 +50,12 @@ def test_errors_for_bad_graphs():
     wide = [GNode(f"n{i}", "a long label here!!", "process") for i in range(6)]
     with pytest.raises(LayoutError, match="side by side"):
         layout([GNode("s", "Start", "input")] + wide, [GEdge("s", f"n{i}") for i in range(6)])
+
+
+def test_big_node_text_still_fits_seven_steps_and_two_branches():
+    chain = [GNode(f"n{i}", f"Step {i}", "process") for i in range(7)]
+    L = layout(chain, [GEdge(f"n{i}", f"n{i + 1}") for i in range(6)])
+    assert all(y + h <= HEIGHT for _, y, _, h in L["pos"].values())
+    two = [GNode("s", "Start", "input"), GNode("a", "Retrieve docs", "process"), GNode("b", "Call the tool", "process")]
+    layout(two, [GEdge("s", "a"), GEdge("s", "b")])
+    assert 'font-size="30"' in render_svg(NODES, EDGES)

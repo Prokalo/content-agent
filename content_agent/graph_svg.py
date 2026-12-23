@@ -23,7 +23,7 @@ from .brand import tokens
 
 WIDTH, HEIGHT = 1000, 760      # viewBox; the frame scales it into the diagram stage
 CHAR_EM = 0.6                  # IBM Plex Mono advance width
-NODE_H = 64
+NODE_H_MIN = 64
 PAD_X = 28
 GAP_X = 36
 LANE_GAP = 22
@@ -45,6 +45,11 @@ class GEdge:
     src: str
     dst: str
     label: str = ""
+
+
+def node_height() -> float:
+    """Box height grows with the node font so the label keeps its padding."""
+    return max(NODE_H_MIN, round(tokens()["typography"]["sizes"]["diagram_node_px"] * 2.4))
 
 
 def text_width(s: str, size: float) -> float:
@@ -92,6 +97,7 @@ def layout(nodes: list[GNode], edges: list[GEdge]) -> dict:
             layer[e.dst] = max(layer[e.dst], layer[e.src] + 1)
     n_layers = max(layer.values()) + 1
     size = tokens()["typography"]["sizes"]["diagram_node_px"]
+    NODE_H = node_height()
     widths = {n.id: max(140.0, text_width(n.label, size) + 2 * PAD_X) for n in nodes}
     rows = [[n.id for n in nodes if layer[n.id] == k] for k in range(n_layers)]
     skip = [e for e in forward if layer[e.dst] - layer[e.src] > 1]
@@ -149,6 +155,7 @@ def render_svg(nodes: list[GNode], edges: list[GEdge]) -> str:
         size = sizes["diagram_edge_px"]
         w = text_width(text, size) + 12
         bx = x - w / 2 if anchor == "middle" else (x if anchor == "start" else x - w)
+        bx = min(max(bx, 0.0), WIDTH - w)  # keep labels on lanes near the edges inside the picture
         labels.append(f'<rect x="{bx:.1f}" y="{y - size * 0.85:.1f}" width="{w:.1f}" height="{size * 1.5:.1f}" '
                       f'rx="4" fill="{c["surface"]}"/>')
         tx = bx + w / 2
